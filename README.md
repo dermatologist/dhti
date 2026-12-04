@@ -13,9 +13,14 @@
 
 > 🚀 Built for forward‑deployed engineers (FDE) in healthcare!
 
-# DHTI
+### 💡 Quick Start:
 
-_DHTI enables rapid prototyping, sharing, and testing of GenAI healthcare applications inside an EHR, helping experiments move smoothly into practice. DHTI also includes [skills](/.agents/skills/) that generate GenAI components from problem‑oriented [prompts](/.agents/skills/start-dhti/examples/e2e-sample.md)._
+`
+npx skills add dermatologist/dhti --all
+`
+and try a prompt like 👇 in [Claude Desktop](https://claude.ai), [Google Antigravity](https://antigravity.google/), [VSCode Copilot](https://code.visualstudio.com/docs/copilot/overview), or a harness of your choice:
+
+> Use the DHTI skills to generate a glycemic-advisor elixir that summarizes a patient's latest lab results and medications, then start it and display it in the CDS-Hooks sandbox using https://hapi.fhir.org/baseR4 endpoint.
 
 ### Why?
 
@@ -34,13 +39,6 @@ Generative AI features are built as [LangServe Apps](https://python.langchain.co
 DHTI includes ready‑to‑use [skills](.agents/skills/) that can prompt agentic platforms (e.g., [AntiGravity](https://antigravity.google/), VSCode, or Claude) to generate the GenAI backends and UI components (elixirs and conches) you need. Test these components with synthetic data in OpenMRS or the CDS‑Hooks sandbox, then hand them off to production teams. Because DHTI follows open standards, that handoff (the "valley of death") becomes smoother and more predictable. Try the [prompts](.agents/skills/start-dhti/examples/e2e-sample.md) in your preferred agentic platform after cloning this repo.
 
 Other skills from the open agent skills ecosystem may be useful too! For example, use `npx skills find clinical trial` to find clinical trial related skills. From the results, you can use `npx skills add <skill-name>` to use the skill in your agentic platform. (e.g.`npx skills add anthropics/healthcare@clinical-trial-protocol-skill`)
-
-## **🤖 [Vibe Coding Workflow with GitHub Copilot SDK](/notes/COPILOT.md)**
-
-- [Install the Copilot CLI](https://github.com/features/copilot/cli), set up authentication and try out the following commands!
-  > npx dhti-cli copilot --model gpt-5.3-codex --skill elixir-generator --prompt "Generate an elixir glycemic_advisor that summarizes diabetic patients' latest lab results and medications"
-
-> npx dhti-cli copilot --model gpt-5.3-codex --skill start-dhti --prompt "Start the glycemic_advisor elixir and display in CDS-Hooks sandbox"
 
 ## 👩 Human Workflow
 
