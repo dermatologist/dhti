@@ -90,3 +90,4 @@ To create a compatible inference pipeline, follow these recommendations:
 ### Examples
 
 * See /docktor directory for complete examples.
+* Open source DHTI models on Hugging Face: [CDS Embedding Model with Genomic Tokenizer](https://huggingface.co/beapen/genomic-cds-embedding-dim128-v1) | More coming soon!
