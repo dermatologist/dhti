@@ -160,6 +160,8 @@ You will see the new **patient context aware chatbot** in the patient summary pa
 
 - ⭐️ **Pitched at the [Falling Walls Lab Illinois](https://falling-walls.com/falling-walls-lab-illinois) and released on 2025-09-12.**
 - ⭐️ **Version 1 was introduced at the [Medical Informatics Europe Conference 2026 (Genoa, Italy)](https://mie2026.efmi.org/), May 26-28, 2026.**
+- ⭐️ **Threat modelling the reference architecture [60th Hawaii International Conference on System Sciences (HICSS)(Hawaii)](https://hicss.hawaii.edu/), Jan 5-8, 2027.**
+- ⭐️ **Extending Threat Modeling for Vibe Coding Systems [International Conference of Information Systems 2026 (Lisbon, Portugal)](https://aisel.aisnet.org/treos_icis2026/34/), Dec 13-16, 2026.**
 
 ## Publications
 
