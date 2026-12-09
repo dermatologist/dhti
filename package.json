@@ -37,7 +37,7 @@
     "@typescript-eslint/parser": "^8.53.0",
     "axios": "^1.21.1",
     "chai": "^4",
-    "eslint": "^8",
+    "eslint": "^9",
     "eslint-config-oclif": "^5",
     "eslint-config-oclif-typescript": "^3",
     "eslint-config-prettier": "^9",
