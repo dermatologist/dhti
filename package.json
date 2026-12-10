@@ -40,7 +40,7 @@
     "eslint": "^8",
     "eslint-config-oclif": "^5",
     "eslint-config-oclif-typescript": "^3",
-    "eslint-config-prettier": "^9",
+    "eslint-config-prettier": "^10",
     "mocha": "^10",
     "oclif": "^4",
     "playwright": "^1.40.0",
