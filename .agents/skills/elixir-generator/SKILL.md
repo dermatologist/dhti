@@ -95,6 +95,7 @@ Use clear, actionable items that you can check off logically as you progress.
 ## Implementation Steps
 
 - YOU WILL DO WORK IN THIS NEWLY GENERATED PROJECT GOING FORWARD. The rest of the project files can be used for reference but you should not modify them directly.
+  - **Use a subagent to summarize the [dhti-elixir-base repository](https://github.com/dermatologist/dhti-elixir-base)** to understand the implemented common patterns for reuse, including base classes, utilities, and conventions.
   - Extract and internalize the following from other packages such as simple_chat in the monorepo:
     - How the LangChain chain is constructed (inputs, outputs, prompts, tools, callbacks, etc.).
     - How configuration, environment variables, and settings are wired in bootstrap.py.
