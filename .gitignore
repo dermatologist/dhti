@@ -10,7 +10,6 @@ oclif.manifest.json
 /work
 /workspace
 /development
-/packages
 /dhti
 .agents/backup/*
 yarn.lock
@@ -20,3 +19,8 @@ tsconfig.tsbuildinfo
 package-lock.json
 playwright-report
 test-results
+# Ignore packages except dsh-dhti
+packages/*/
+!packages/dsh-dhti/
+!packages/dsh-dhti/*/
+!packages/dsh-dhti/**/
