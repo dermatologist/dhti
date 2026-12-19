@@ -40,24 +40,24 @@ Create a standalone `packages/dsh-dhti` DSH plugin that helps an agent recognize
 
 **Relevant files**
 
-- `/home/bpunn/repos/dhti/notes/dsh-plugin.md` — original feature outline and acceptance criteria; reconcile outdated API assumptions.
-- `/home/bpunn/.agents/skills/creating-dsh-plugins/SKILL.md` — authoritative DSH API, package layout, mandatory tool schema/output and bundle patch conventions.
-- `/home/bpunn/repos/dhti/src/commands/elixir.ts` — elixir `init`, `install`, `start` operations; GitHub/local install, CDS-Hooks sandbox integration.
-- `/home/bpunn/repos/dhti/src/commands/conch.ts` — conch `install`, `init`, `start` operations; OpenMRS integration, monorepo support.
-- `/home/bpunn/repos/dhti/src/commands/compose.ts` — compose module management (add/delete/read/reset/env); module registry (langserve, openmrs, ollama, redis, neo4j, langfuse, docktor).
-- `/home/bpunn/repos/dhti/src/commands/docker.ts` — Docker build/up/down/gateway/restart/bootstrap operations; bootstrap.py sync.
-- `/home/bpunn/repos/dhti/src/commands/synthea.ts` — Synthea install/generate/upload/delete/download; population/demographics/seed flags.
-- `/home/bpunn/repos/dhti/src/commands/mimic.ts` — MIMIC-IV Demo dataset loading.
-- `/home/bpunn/repos/dhti/src/commands/docktor.ts` — traditional ML model packaging and MCP tool exposure.
-- `/home/bpunn/repos/dhti/.agents/skills/start-dhti/SKILL.md` — environment preflight, profiles, and existing CLI workflow semantics.
-- `/home/bpunn/repos/dhti/.agents/skills/elixir-generator/SKILL.md` — elixir naming, scaffolding, starter, and quality expectations.
-- `/home/bpunn/repos/dhti/.agents/skills/conch-generator/SKILL.md` — conch generation from template.
-- `/home/bpunn/repos/dhti/notes/SYNTHEA.md` — Synthea integration documentation.
-- `/home/bpunn/repos/dhti/notes/medplum.md` — Medplum FHIR server integration.
-- `/home/bpunn/repos/dhti/notes/DOCKTOR.md` — DOCKTOR module documentation.
-- `/home/bpunn/repos/dhti/vidhi/README.md` — Vidhi Recipes (chatbot, RAG, DICOM, MCPX).
-- `/home/bpunn/repos/dhti/package.json`, `/home/bpunn/repos/dhti/tsconfig.json`, `/home/bpunn/repos/dhti/test/commands/` — root OCLIF/Mocha conventions and existing CLI test patterns (CLI is not modified).
-- New plugin files under `/home/bpunn/repos/dhti/packages/dsh-dhti/`.
+- `notes/dsh-plugin-plan.md` — original feature outline and acceptance criteria; reconcile outdated API assumptions.
+- `.agents/skills/creating-dsh-plugins/SKILL.md` — authoritative DSH API, package layout, mandatory tool schema/output and bundle patch conventions (user-specific, outside repo).
+- `src/commands/elixir.ts` — elixir `init`, `install`, `start` operations; GitHub/local install, CDS-Hooks sandbox integration.
+- `src/commands/conch.ts` — conch `install`, `init`, `start` operations; OpenMRS integration, monorepo support.
+- `src/commands/compose.ts` — compose module management (add/delete/read/reset/env); module registry (langserve, openmrs, ollama, redis, neo4j, langfuse, docktor).
+- `src/commands/docker.ts` — Docker build/up/down/gateway/restart/bootstrap operations; bootstrap.py sync.
+- `src/commands/synthea.ts` — Synthea install/generate/upload/delete/download; population/demographics/seed flags.
+- `src/commands/mimic.ts` — MIMIC-IV Demo dataset loading.
+- `src/commands/docktor.ts` — traditional ML model packaging and MCP tool exposure.
+- `.agents/skills/start-dhti/SKILL.md` — environment preflight, profiles, and existing CLI workflow semantics.
+- `.agents/skills/elixir-generator/SKILL.md` — elixir naming, scaffolding, starter, and quality expectations.
+- `.agents/skills/conch-generator/SKILL.md` — conch generation from template.
+- `notes/SYNTHEA.md` — Synthea integration documentation.
+- `notes/medplum.md` — Medplum FHIR server integration.
+- `notes/DOCKTOR.md` — DOCKTOR module documentation.
+- `vidhi/README.md` — Vidhi Recipes (chatbot, RAG, DICOM, MCPX).
+- `package.json`, `tsconfig.json`, `test/commands/` — root OCLIF/Mocha conventions and existing CLI test patterns (CLI is not modified).
+- New plugin files under `packages/dsh-dhti/`.
 
 **Verification**
 
