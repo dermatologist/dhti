@@ -26,15 +26,15 @@ Create a standalone `packages/dsh-dhti` DSH plugin that helps an agent recognize
    - `dhti_list_skills` — list discovered DHTI skills in repository
    - `dhti_doctor` — diagnose environment (Node, Docker, Python, compose, services)
      Keep outputs compact; never return generated patient records or raw Docker logs.
-6. **Connect tools to safe DHTI operations** — use active repository cwd and cancellation throughout. Use `npx dhti-cli` directly for all CLI operations (not `dhti`); existing commands include shell-based subprocesses and default to `~/dhti`, so audit every delegated path. Cover all CLI operations:
-   - **Elixir**: `init` (template + starter copy), `install` (GitHub `-g/-s` or local `-l`), `start` (CDS-Hooks sandbox, FHIR endpoint `-f`)
-   - **Conch**: `install` (GitHub or local), `init` (monorepo workspace), `start` (OpenMRS with `-w/-n` or `--local --sources`)
-   - **Compose**: `add` (modules: langserve, openmrs, ollama, redis, neo4j, langfuse, mimics, docktor), `read`, `delete`, `reset`, `env`
+6. **Connect tools to safe DHTI operations** — use active repository cwd and cancellation throughout. All CLI operations are self-contained within the plugin; no dependency on `dhti-cli` or external CLI compilation. Cover all CLI operations:
+   - **Elixir**: `init` (template + starter copy via `npx degit`), `install` (GitHub `-g/-s` or local `-l` via `npx degit`), `start` (CDS-Hooks sandbox, FHIR endpoint `-f`)
+   - **Conch**: `install` (GitHub or local via `npx degit`), `init` (monorepo workspace), `start` (OpenMRS with `-w/-n` or `--local --sources`)
+   - **Compose**: `add` (modules: langserve, openmrs, ollama, redis, neo4j, langfuse, docktor), `read`, `delete`, `reset`, `env`
    - **Docker**: `build` (path, type, name, tag), `up` (from compose), `down`, `gateway`, `restart`, `bootstrap` (bootstrap.py sync)
    - **Synthea**: `install`, `generate` (population, demographics, seed), `upload` (to FHIR), `delete`, `download`
    - **Mimic**: `load` (MIMIC-IV Demo dataset)
    - **Docktor**: traditional ML model packaging and MCP tool exposure
-     Prefer direct fixed-executable calls through `runCommand` for Docker Compose, Java/Synthea, and avoid shell-string execution. For elixir/conch scaffolding, use fixed `npx degit` arguments or make the narrow CLI operation safe first; do not route user input through command strings. Support `--dry-run` flag for previewing changes.
+     All operations use fixed, allowlisted executables through `runCommand`; no shell-string execution. Support `--dry-run` flag for previewing changes.
 7. **Document plugin installation** — document how to install the plugin directly from GitHub using `dsh plugin add <GitHub-URL-or-local-path>`. Provide both temporary development testing (`dsh web --patch <absolute-path>/cordis.patch.yml`) and permanent installation instructions. Do not modify `dhti-cli`; the plugin is standalone and installed directly by users.
 8. **Test and document** — package unit tests for tool registration/output, schema and guard validation, command success/timeout/abort/stderr/nonzero behavior, nested/duplicate/malformed skill discovery, prompt augmentation, and doctor results; fixture-based integration tests for supported context and interception behavior. Add root CLI tests for the installer. Document install, local development, tests, available tools and schemas, security model, architecture, and troubleshooting.
 
