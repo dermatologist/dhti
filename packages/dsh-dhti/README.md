@@ -12,8 +12,8 @@ This plugin enables AI agents to:
 - Generate and manage synthetic patient data
 - Diagnose environment health
 
-**Status:** ✓ Phase 1 & 2 Complete  
-**Version:** 0.1.0  
+**Status:** ✓ Phase 1 & 2 Complete
+**Version:** 0.1.0
 **Build:** ✓ Passing
 
 ---
@@ -37,26 +37,26 @@ This plugin enables AI agents to:
 
 ```bash
 # Navigate to the plugin directory
-cd /home/bpunn/repos/dhti/packages/dsh-dhti
+cd packages/dsh-dhti
 
 # Build the plugin
 npm run build
 
 # Install into your DSH profile
-dsh plugin add /home/bpunn/repos/dhti/packages/dsh-dhti
+dsh plugin add ./packages/dsh-dhti
 ```
 
 ### Option 2: From GitHub
 
 ```bash
-dsh plugin add https://github.com/yourorg/dhti/tree/main/packages/dsh-dhti
+dsh plugin add https://github.com/dermatologist/dhti/tree/main/packages/dsh-dhti
 ```
 
 ### Option 3: Temporary Testing (Development)
 
 ```bash
 # Start DSH with plugin patch overlay
-npx @deepseek-ai/dsh --profile web --patch /home/bpunn/repos/dhti/packages/dsh-dhti/cordis.patch.yml
+npx @deepseek-ai/dsh --profile web --patch ./packages/dsh-dhti/cordis.patch.yml
 ```
 
 This allows you to test the plugin without permanent installation. Changes require restarting the DSH process.
@@ -132,6 +132,7 @@ npx dhti-cli elixir init --name <name> [--git <template>] [--branch <branch>] [-
 ```
 
 **Parameters**:
+
 - `name` (required): Elixir name (lowercase alphanumeric and hyphens only)
 - `template`: GitHub repo (e.g., org/repo) or local path
 - `branch`: Branch for GitHub templates (default: develop)
@@ -148,6 +149,7 @@ npx dhti-cli elixir install --git <source> --name <name> [--branch <branch>] [--
 ```
 
 **Parameters**:
+
 - `source` (required): GitHub repo or local path
 - `name` (required): Installation name
 - `branch`: Branch for GitHub repos
@@ -165,6 +167,7 @@ npx dhti-cli elixir start --name <name> [--fhir <endpoint>] [--workdir <dir>]
 ```
 
 **Parameters**:
+
 - `name` (required): Elixir name
 - `fhirEndpoint`: FHIR server URL
 - `workdir`: Working directory
@@ -182,6 +185,7 @@ npx dhti-cli conch install --git <source> --name <name> [--branch <branch>] [--w
 ```
 
 **Parameters**:
+
 - `source` (required): GitHub repo or local path
 - `name` (required): Conch name
 - `branch`: Branch for GitHub repos
@@ -198,6 +202,7 @@ npx dhti-cli conch init --name <name> [--workdir <dir>]
 ```
 
 **Parameters**:
+
 - `name` (required): Conch name
 - `workdir`: Working directory for the monorepo
 
@@ -212,6 +217,7 @@ npx dhti-cli conch start --name <name> [--workdir <dir>] [--sources <sources>]
 ```
 
 **Parameters**:
+
 - `name` (required): Conch name
 - `workdir`: Working directory
 - `sources`: Sources configuration
@@ -229,12 +235,15 @@ npx dhti-cli compose add --module <mod1> --module <mod2> ...
 ```
 
 **Parameters**:
+
 - `modules`: Object with module names as keys, `true` to enable
 
 **Available Modules**:
+
 - `langserve`, `openmrs`, `ollama`, `redis`, `neo4j`, `langfuse`, `docktor`, `medplum`, `orthanc`
 
 **Example**:
+
 ```json
 {
   "modules": {
@@ -255,6 +264,7 @@ npx dhti-cli docker up [--file <compose-file>]
 ```
 
 **Parameters**:
+
 - `composeFile`: Path to docker-compose.yml
 
 ---
@@ -268,6 +278,7 @@ npx dhti-cli docker down [--file <compose-file>] [--volumes]
 ```
 
 **Parameters**:
+
 - `composeFile`: Path to docker-compose.yml
 - `removeVolumes`: Also remove data volumes
 
@@ -282,6 +293,7 @@ npx dhti-cli docker build --path <path> --type <type> --name <name> [--tag <tag>
 ```
 
 **Parameters**:
+
 - `path` (required): Build context path
 - `type` (required): `elixir` or `conch`
 - `name` (required): Image name
@@ -300,6 +312,7 @@ npx dhti-cli synthea generate --population <n> [--demographics <file>] [--seed <
 ```
 
 **Parameters**:
+
 - `population` (required): Number of patients (1-100,000)
 - `demographics`: Demographics file path
 - `seed`: Random seed for reproducibility
@@ -316,6 +329,7 @@ npx dhti-cli synthea upload --path <path> [--fhir <endpoint>]
 ```
 
 **Parameters**:
+
 - `dataPath` (required): Path to Synthea output directory
 - `fhirEndpoint`: FHIR server URL
 
@@ -330,6 +344,7 @@ npx dhti-cli mimic load [--fhir <endpoint>] [--clear]
 ```
 
 **Parameters**:
+
 - `fhirEndpoint`: FHIR server URL
 - `clearExisting`: Clear existing data before loading
 
@@ -346,6 +361,7 @@ npx dhti-cli copilot bootstrap --action <action> [--container <name>]
 ```
 
 **Parameters**:
+
 - `action` (required): `sync`, `update`, or `create`
 - `container`: Container name to copy bootstrap to
 
@@ -356,10 +372,12 @@ npx dhti-cli copilot bootstrap --action <action> [--container <name>]
 **Implementation**: Uses `discoverSkills()` utility (no CLI call)
 
 **Parameters**:
+
 - `workdir`: Directory to search
 - `maxSkills`: Maximum skills to return (default: 20)
 
 **Searches**:
+
 - `.agents/skills/`
 - `skills/`
 - `.agents/`
@@ -375,6 +393,7 @@ npx dhti-cli docktor check
 ```
 
 **Parameters**:
+
 - `workdir`: Directory to diagnose
 - `checkServices`: Also check running Docker services
 
@@ -593,7 +612,7 @@ All tools return structured results:
 ```json
 {
   "success": true,
-  "message": "Command executed successfully",
+  "message": "Command executed successfully"
   // Tool-specific fields...
 }
 ```
@@ -603,7 +622,7 @@ All tools return structured results:
 ```json
 {
   "success": false,
-  "message": "Error description",
+  "message": "Error description"
   // Tool-specific error fields...
 }
 ```
@@ -626,7 +645,7 @@ These can be adjusted in `src/utils/command-runner.ts` if needed.
 ### DSH Plugin Build
 
 ```bash
-cd /home/bpunn/repos/dhti/packages/dsh-dhti
+cd packages/dsh-dhti
 npm run build
 ```
 
@@ -635,7 +654,7 @@ npm run build
 ### Root DHTI CLI Build
 
 ```bash
-cd /home/bpunn/repos/dhti
+cd ..
 npm run build
 ```
 
