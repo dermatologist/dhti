@@ -681,12 +681,6 @@ npm run build
 
 ---
 
-## License
-
-MIT
-
----
-
 ## Contributing
 
 1. Fork the repository
