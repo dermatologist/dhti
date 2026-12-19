@@ -26,7 +26,7 @@ Create a standalone `packages/dsh-dhti` DSH plugin that helps an agent recognize
    - `dhti_list_skills` — list discovered DHTI skills in repository
    - `dhti_doctor` — diagnose environment (Node, Docker, Python, compose, services)
      Keep outputs compact; never return generated patient records or raw Docker logs.
-6. **Connect tools to safe DHTI operations** — use active repository cwd and cancellation throughout. Current CLI is `dhti-cli` (not `dhti`); existing commands include shell-based subprocesses and default to `~/dhti`, so audit every delegated path. Cover all CLI operations:
+6. **Connect tools to safe DHTI operations** — use active repository cwd and cancellation throughout. Use `npx dhti-cli` directly for all CLI operations (not `dhti`); existing commands include shell-based subprocesses and default to `~/dhti`, so audit every delegated path. Cover all CLI operations:
    - **Elixir**: `init` (template + starter copy), `install` (GitHub `-g/-s` or local `-l`), `start` (CDS-Hooks sandbox, FHIR endpoint `-f`)
    - **Conch**: `install` (GitHub or local), `init` (monorepo workspace), `start` (OpenMRS with `-w/-n` or `--local --sources`)
    - **Compose**: `add` (modules: langserve, openmrs, ollama, redis, neo4j, langfuse, mimics, docktor), `read`, `delete`, `reset`, `env`
