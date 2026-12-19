@@ -35,7 +35,7 @@ Create a standalone `packages/dsh-dhti` DSH plugin that helps an agent recognize
    - **Mimic**: `load` (MIMIC-IV Demo dataset)
    - **Docktor**: traditional ML model packaging and MCP tool exposure
      Prefer direct fixed-executable calls through `runCommand` for Docker Compose, Java/Synthea, and avoid shell-string execution. For elixir/conch scaffolding, use fixed `npx degit` arguments or make the narrow CLI operation safe first; do not route user input through command strings. Support `--dry-run` flag for previewing changes.
-7. **Add `dhti-cli install-dsh`** — implement as a separate OCLIF command in the root CLI. It should verify DSH availability and the built plugin entry, generate `.dhti/dsh/cordis.patch.yml` with an absolute plugin path and configured timeout, print temporary `dsh web --patch ...` and permanent `dsh plugin add ...` instructions, and never mutate user-level profiles. Validate destination/path handling and keep generated patch content deterministic.
+7. **Document plugin installation** — document how to install the plugin directly from GitHub using `dsh plugin add <GitHub-URL-or-local-path>`. Provide both temporary development testing (`dsh web --patch <absolute-path>/cordis.patch.yml`) and permanent installation instructions. Do not modify `dhti-cli`; the plugin is standalone and installed directly by users.
 8. **Test and document** — package unit tests for tool registration/output, schema and guard validation, command success/timeout/abort/stderr/nonzero behavior, nested/duplicate/malformed skill discovery, prompt augmentation, and doctor results; fixture-based integration tests for supported context and interception behavior. Add root CLI tests for the installer. Document install, local development, tests, available tools and schemas, security model, architecture, and troubleshooting.
 
 **Relevant files**
@@ -56,23 +56,24 @@ Create a standalone `packages/dsh-dhti` DSH plugin that helps an agent recognize
 - `/home/bpunn/repos/dhti/notes/medplum.md` — Medplum FHIR server integration.
 - `/home/bpunn/repos/dhti/notes/DOCKTOR.md` — DOCKTOR module documentation.
 - `/home/bpunn/repos/dhti/vidhi/README.md` — Vidhi Recipes (chatbot, RAG, DICOM, MCPX).
-- `/home/bpunn/repos/dhti/package.json`, `/home/bpunn/repos/dhti/tsconfig.json`, `/home/bpunn/repos/dhti/test/commands/` — root OCLIF/Mocha conventions and existing CLI test patterns.
-- New plugin files under `/home/bpunn/repos/dhti/packages/dsh-dhti/`; new installer command under `/home/bpunn/repos/dhti/src/commands/` and test under `/home/bpunn/repos/dhti/test/commands/`.
+- `/home/bpunn/repos/dhti/package.json`, `/home/bpunn/repos/dhti/tsconfig.json`, `/home/bpunn/repos/dhti/test/commands/` — root OCLIF/Mocha conventions and existing CLI test patterns (CLI is not modified).
+- New plugin files under `/home/bpunn/repos/dhti/packages/dsh-dhti/`.
 
 **Verification**
 
 1. Build the plugin package and assert its declared entry exists at `lib/index.js`; run package unit and integration tests.
-2. Run root `npm run build`, targeted installer test, then root `npm test` and `npm run lint`.
+2. Run root `npm run build`, then root `npm test` and `npm run lint` to ensure no regressions (CLI is not modified).
 3. Verify with the supported DSH CLI/config-dump path that `dsh-dhti` loads and all five tools appear; exercise a fixture repository for prompt/skill context and guard behavior.
 4. Verify command-runner tests cover abort signal, timeout, bounded stdout/stderr, nonzero exit, cwd propagation, and that no plugin tool uses shell executables or shell command APIs.
-5. Exercise installer against a temporary fixture: generated patch references the built plugin, instructions are printed, and no user profile is modified.
+5. Exercise plugin installation against a temporary fixture: verify `dsh plugin add` works with both local path and GitHub URL, and that all tools register correctly.
 
 **Decisions**
 
 - Use the verified DSH `tools` service and `defineTool` API, not the outline's unverified `agents.registerTool` example.
 - Prompt/context and global guard hooks are native-hook-first; user selected a self-contained fallback if those exact native extension points are unavailable. Do not guess event names.
 - Preserve the enhancement goal: descriptions/context teach the agent when DHTI tools are appropriate; skill listing is discoverable metadata, not a workflow catalog.
-- Include `install-dsh` because it is explicitly part of the attached outline. Keep permanent profile mutation out of scope.
+- Do not modify `dhti-cli`; the plugin is standalone and installed directly via `dsh plugin add` from GitHub or local path.
+- Document installation instructions for both temporary development testing and permanent installation.
 - Support all CLI operations from the DHTI homepage: elixir (init/install/start), conch (init/install/start), compose (add/delete/read/reset/env), docker (build/up/down/gateway/restart/bootstrap), synthea (install/generate/upload/delete/download), mimic (load), docktor.
 - Support advanced features: MCPX integration for MCP server tools, Medplum FHIR server alternative, DOCKTOR for traditional ML models, Vidhi Recipes (chatbot, RAG, DICOM).
 - Support `--dry-run` flag for previewing changes without execution.
