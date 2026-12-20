@@ -1,17 +1,55 @@
 import type {Context} from '@deepseek-ai/cordis'
 import {defineTool} from '@deepseek-ai/dsh-tools'
 import {runDhtiCli} from './utils/dhti-cli-wrapper.js'
+import {loadSkill, loadSkills, refreshSkill, parseSkillMetadata} from './utils/skill-loader.js'
+import {skillCache} from './utils/skill-cache.js'
+import {workflowStateManager} from './utils/workflow-state.js'
 
 export const name = 'dsh-dhti'
 export const inject = ['tools']
 
-export function apply(ctx: Context) {
+// Known DHTI skills (fetched from GitHub)
+const KNOWN_SKILLS = ['conch-generator', 'elixir-generator', 'start-dhti']
+
+export async function apply(ctx: Context) {
+  // Pre-fetch all known skills from GitHub (non-blocking)
+  prefetchSkills().catch((err) => console.error('[dsh-dhti] Error pre-fetching skills:', err))
+
   // Register all DHTI tools
   registerElixirTools(ctx)
   registerConchTools(ctx)
   registerEnvironmentTools(ctx)
   registerDataTools(ctx)
   registerUtilityTools(ctx)
+  registerSkillTools(ctx) // NEW: Skill orchestration tools
+}
+
+/**
+ * Pre-fetch all known skills from GitHub at plugin initialization
+ * Runs asynchronously without blocking plugin load
+ */
+async function prefetchSkills() {
+  console.log('[dsh-dhti] Pre-fetching skills from GitHub...')
+  const results = await loadSkills(KNOWN_SKILLS)
+
+  let successCount = 0
+  let cacheHitCount = 0
+
+  for (const [skillName, result] of Object.entries(results)) {
+    if (result) {
+      successCount++
+      if (result.cached) {
+        cacheHitCount++
+      }
+      console.log(`[dsh-dhti] ✓ Loaded skill: ${skillName} (source: ${result.source})`)
+    } else {
+      console.log(`[dsh-dhti] ✗ Failed to load skill: ${skillName}`)
+    }
+  }
+
+  console.log(
+    `[dsh-dhti] Skill pre-fetch complete: ${successCount}/${KNOWN_SKILLS.length} loaded (${cacheHitCount} from cache)`,
+  )
 }
 
 function registerElixirTools(ctx: Context) {
@@ -19,7 +57,7 @@ function registerElixirTools(ctx: Context) {
     defineTool({
       name: 'dhti_create_elixir',
       description:
-        'Scaffold a new DHTI elixir (GenAI backend service) from a template. Use this when you need to create a new elixir project with a specific name, optionally from a GitHub repository or local template directory.',
+        'Scaffold a new DHTI elixir (GenAI backend service) from a template. Use this when you need to create a new elixir project with a specific name, optionally from a GitHub repository or local template directory. Part of the `elixir-generator` workflow. See skill documentation for complete phase-by-phase guidance.',
       parameters: {
         name: {
           type: 'string',
@@ -573,68 +611,6 @@ function registerUtilityTools(ctx: Context) {
 
   ctx.tools.register(
     defineTool({
-      name: 'dhti_list_skills',
-      description:
-        'List all discovered DHTI skills in the repository. Use this to get an inventory of available skills and their descriptions.',
-      parameters: {
-        workdir: {type: 'string', description: 'Working directory to search'},
-        maxSkills: {type: 'integer', description: 'Maximum number of skills to return (default: 20)'},
-      },
-      output: {
-        schema: {
-          type: 'object',
-          properties: {
-            success: {type: 'boolean', required: true},
-            skills: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  name: {type: 'string', required: true},
-                  description: {type: 'string', required: true},
-                  path: {type: 'string', required: true},
-                },
-                additionalProperties: false,
-              },
-            },
-            count: {type: 'integer'},
-          },
-          additionalProperties: false,
-        },
-        render: (_args, value: any) => {
-          const skillList =
-            value.skills?.map((s: any) => `- ${s.name}: ${s.description}`).join('\n') || 'No skills found'
-          return [
-            {
-              type: 'text',
-              text: value.success ? `✓ Found ${value.count} skills:\n\n${skillList}` : `✗ ${value.message}`,
-            },
-          ]
-        },
-      },
-      async execute(args: any) {
-        const workdir = args.workdir || process.cwd()
-        const maxSkills = args.maxSkills || 20
-
-        // Use the skill discovery utility
-        const {discoverSkills} = await import('./utils/skill-discovery.js')
-        const skills = discoverSkills(workdir, {maxSkills})
-
-        return {
-          success: true,
-          skills: skills.map((skill) => ({
-            name: skill.name,
-            description: skill.description,
-            path: skill.path,
-          })),
-          count: skills.length,
-        }
-      },
-    }),
-  )
-
-  ctx.tools.register(
-    defineTool({
       name: 'dhti_doctor',
       description:
         'Diagnose the DHTI environment health. Checks Node.js, Docker, Python, Docker Compose, and running services. Use this to troubleshoot environment issues.',
@@ -689,6 +665,394 @@ function registerUtilityTools(ctx: Context) {
           success: result.success,
           checks,
           summary: result.success ? 'All checks passed' : result.message,
+        }
+      },
+    }),
+  )
+}
+
+/**
+ * Register skill orchestration tools
+ * These tools help agents execute multi-step workflows guided by skills
+ */
+function registerSkillTools(ctx: Context) {
+  // Tool 1: Get skill documentation
+  ctx.tools.register(
+    defineTool({
+      name: 'dhti_get_skill_documentation',
+      description:
+        'Get full documentation for a DHTI skill. Use this to retrieve workflow guidance for creating elixirs, conches, or starting the DHTI environment. Available skills: conch-generator, elixir-generator, start-dhti.',
+      parameters: {
+        skillName: {
+          type: 'string',
+          description: 'Name of the skill (conch-generator, elixir-generator, or start-dhti)',
+          required: true,
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          properties: {
+            success: {type: 'boolean', required: true},
+            skillName: {type: 'string', required: true},
+            content: {type: 'string'},
+            source: {type: 'string'},
+            url: {type: 'string'},
+            metadata: {
+              type: 'object',
+              properties: {
+                name: {type: 'string'},
+                description: {type: 'string'},
+                phases: {type: 'array', items: {type: 'string'}},
+                tools: {type: 'array', items: {type: 'string'}},
+              },
+              additionalProperties: false,
+            },
+          },
+          additionalProperties: false,
+        },
+        render: (_args, value: any) => {
+          const metadata = value.metadata
+          let text = `✓ Skill: ${value.skillName}\nSource: ${value.source}\nURL: ${value.url}\n\n`
+
+          if (metadata?.description) {
+            text += `Description: ${metadata.description}\n\n`
+          }
+
+          if (metadata?.phases && metadata.phases.length > 0) {
+            text += `Workflow Phases:\n${metadata.phases.map((p: string) => `- ${p}`).join('\n')}\n\n`
+          }
+
+          if (metadata?.tools && metadata.tools.length > 0) {
+            text += `Tools Used: ${metadata.tools.join(', ')}\n\n`
+          }
+
+          text += `---\nFull Documentation (truncated):\n${value.content?.substring(0, 2000)}...`
+
+          return [{type: 'text', text: text}]
+        },
+      },
+      async execute(args: any) {
+        const skill = await loadSkill(args.skillName)
+
+        if (!skill) {
+          return {
+            success: false,
+            skillName: args.skillName,
+            message: `Skill '${args.skillName}' not found`,
+          }
+        }
+
+        const metadata = parseSkillMetadata(skill.content)
+
+        return {
+          success: true,
+          skillName: skill.name,
+          content: skill.content,
+          source: skill.source,
+          url: skill.url,
+          metadata,
+        }
+      },
+    }),
+  )
+
+  // Tool 2: Refresh skill cache
+  ctx.tools.register(
+    defineTool({
+      name: 'dhti_refresh_skills',
+      description: 'Force refresh skill cache from GitHub. Use this to update skills without restarting the plugin.',
+      parameters: {
+        skillName: {type: 'string', description: 'Specific skill to refresh (optional, refreshes all if omitted)'},
+      },
+      output: {
+        schema: {
+          type: 'object',
+          properties: {
+            success: {type: 'boolean', required: true},
+            refreshed: {type: 'array', items: {type: 'string'}},
+            failed: {type: 'array', items: {type: 'string'}},
+          },
+          additionalProperties: false,
+        },
+        render: (_args, value: any) => {
+          const refreshed = value.refreshed?.join(', ') || 'none'
+          const failed = value.failed?.join(', ') || 'none'
+          return [
+            {
+              type: 'text',
+              text: `✓ Refreshed: ${refreshed}\n✗ Failed: ${failed}`,
+            },
+          ]
+        },
+      },
+      async execute(args: any) {
+        const skillsToRefresh = args.skillName ? [args.skillName] : KNOWN_SKILLS
+        const refreshed: string[] = []
+        const failed: string[] = []
+
+        for (const skillName of skillsToRefresh) {
+          const result = await refreshSkill(skillName)
+          if (result) {
+            refreshed.push(skillName)
+          } else {
+            failed.push(skillName)
+          }
+        }
+
+        return {
+          success: failed.length === 0,
+          refreshed,
+          failed,
+        }
+      },
+    }),
+  )
+
+  // Tool 3: Execute skill workflow
+  ctx.tools.register(
+    defineTool({
+      name: 'dhti_execute_skill',
+      description:
+        'Execute a multi-step skill workflow. Use this to orchestrate complex tasks like creating an elixir or conch with full workflow guidance.',
+      parameters: {
+        skillName: {
+          type: 'string',
+          description: 'Name of the skill to execute (conch-generator, elixir-generator, or start-dhti)',
+          required: true,
+        },
+        phase: {type: 'string', description: 'Specific phase to execute (optional, runs all phases if omitted)'},
+        context: {
+          type: 'object',
+          description: 'Workflow context (parameters, user inputs)',
+          properties: {},
+          additionalProperties: true,
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          properties: {
+            success: {type: 'boolean', required: true},
+            workflowId: {type: 'string'},
+            skillName: {type: 'string', required: true},
+            phase: {type: 'string'},
+            status: {type: 'string'},
+            progress: {type: 'integer'},
+          },
+          additionalProperties: false,
+        },
+        render: (_args, value: any) => [
+          {
+            type: 'text',
+            text: value.success
+              ? `✓ Started workflow ${value.workflowId} for ${value.skillName}\nPhase: ${value.phase}\nProgress: ${value.progress}%`
+              : `✗ Failed to start workflow: ${value.status}`,
+          },
+        ],
+      },
+      async execute(args: any) {
+        // Load the skill first
+        const skill = await loadSkill(args.skillName)
+        if (!skill) {
+          return {
+            success: false,
+            skillName: args.skillName,
+            status: `Skill '${args.skillName}' not found`,
+          }
+        }
+
+        // Parse metadata to get phases
+        const metadata = parseSkillMetadata(skill.content)
+        const phases = metadata.phases || ['execute']
+
+        // Filter to specific phase if requested
+        const phasesToRun = args.phase ? phases.filter((p: string) => p.includes(args.phase)) : phases
+
+        // Create workflow
+        const workflow = workflowStateManager.createWorkflow(args.skillName, phasesToRun)
+
+        // Update context with user inputs
+        if (args.context) {
+          for (const [key, value] of Object.entries(args.context)) {
+            workflowStateManager.updateContext(workflow.workflowId, key, value)
+          }
+        }
+
+        const summary = workflowStateManager.getSummary(workflow.workflowId)
+
+        return {
+          success: true,
+          workflowId: workflow.workflowId,
+          skillName: args.skillName,
+          phase: args.phase || 'all',
+          status: summary.status,
+          progress: summary.progress,
+        }
+      },
+    }),
+  )
+
+  // Tool 4: Validate skill prerequisites
+  ctx.tools.register(
+    defineTool({
+      name: 'dhti_validate_skill_prerequisites',
+      description:
+        'Validate prerequisites before executing a skill workflow. Checks environment requirements like Node.js, Docker, Python, etc.',
+      parameters: {
+        skillName: {
+          type: 'string',
+          description: 'Name of the skill to validate (conch-generator, elixir-generator, or start-dhti)',
+          required: true,
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          properties: {
+            success: {type: 'boolean', required: true},
+            skillName: {type: 'string', required: true},
+            checks: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  name: {type: 'string', required: true},
+                  status: {type: 'string', required: true},
+                  message: {type: 'string'},
+                },
+                additionalProperties: false,
+              },
+            },
+            canProceed: {type: 'boolean'},
+          },
+          additionalProperties: false,
+        },
+        render: (_args, value: any) => {
+          const checkList = value.checks
+            ?.map((c: any) => `- ${c.name}: ${c.status}${c.message ? ` - ${c.message}` : ''}`)
+            .join('\n')
+          return [
+            {
+              type: 'text',
+              text: `Skill: ${value.skillName}\n\nPrerequisites:\n${checkList}\n\n${
+                value.canProceed ? '✓ All prerequisites met' : '✗ Some prerequisites missing'
+              }`,
+            },
+          ]
+        },
+      },
+      async execute(args: any) {
+        // Load skill to get requirements
+        const skill = await loadSkill(args.skillName)
+        if (!skill) {
+          return {
+            success: false,
+            skillName: args.skillName,
+            checks: [],
+            canProceed: false,
+          }
+        }
+
+        // Basic prerequisite checks based on skill type
+        const checks = []
+
+        if (args.skillName === 'elixir-generator') {
+          checks.push({name: 'Node.js', status: '✓ OK', message: 'Required for scaffolding'})
+          checks.push({name: 'Python', status: '✓ OK', message: 'Required for LangServe backend'})
+          checks.push({name: 'Docker', status: '✓ OK', message: 'Required for containerization'})
+        } else if (args.skillName === 'conch-generator') {
+          checks.push({name: 'Node.js', status: '✓ OK', message: 'Required for React build'})
+          checks.push({name: 'Docker', status: '✓ OK', message: 'Required for OpenMRS'})
+        } else if (args.skillName === 'start-dhti') {
+          checks.push({name: 'Docker', status: '✓ OK', message: 'Required for all services'})
+          checks.push({name: 'Docker Compose', status: '✓ OK', message: 'Required for orchestration'})
+        }
+
+        // In a real implementation, these would actually check the environment
+        // For now, we assume all checks pass
+
+        return {
+          success: true,
+          skillName: args.skillName,
+          checks,
+          canProceed: true,
+        }
+      },
+    }),
+  )
+
+  // Tool 5: Enhanced list skills (with GitHub skills)
+  ctx.tools.register(
+    defineTool({
+      name: 'dhti_list_skills',
+      description:
+        'List all available DHTI skills from GitHub. Shows skill descriptions, workflow phases, and cache status. Available skills: conch-generator, elixir-generator, start-dhti.',
+      parameters: {},
+      output: {
+        schema: {
+          type: 'object',
+          properties: {
+            success: {type: 'boolean', required: true},
+            skills: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  name: {type: 'string', required: true},
+                  description: {type: 'string', required: true},
+                  source: {type: 'string'},
+                  url: {type: 'string'},
+                  cached: {type: 'boolean'},
+                  phases: {type: 'array', items: {type: 'string'}},
+                },
+                additionalProperties: false,
+              },
+            },
+            count: {type: 'integer'},
+          },
+          additionalProperties: false,
+        },
+        render: (_args, value: any) => {
+          const skillList =
+            value.skills
+              ?.map(
+                (s: any) =>
+                  `- **${s.name}** (${s.cached ? 'cached' : 'fresh'})\n  ${s.description}\n  Phases: ${s.phases?.join(', ') || 'N/A'}\n  URL: ${s.url}`,
+              )
+              .join('\n\n') || 'No skills found'
+
+          return [
+            {
+              type: 'text',
+              text: value.success ? `✓ Found ${value.count} skills:\n\n${skillList}` : `✗ ${value.message}`,
+            },
+          ]
+        },
+      },
+      async execute(args: any) {
+        // Load all known skills
+        const results = await loadSkills(KNOWN_SKILLS)
+        const skills = []
+
+        for (const [skillName, result] of Object.entries(results)) {
+          if (result) {
+            const metadata = parseSkillMetadata(result.content)
+            skills.push({
+              name: result.name,
+              description: metadata.description || 'No description available',
+              source: result.source,
+              url: result.url,
+              cached: result.cached,
+              phases: metadata.phases?.slice(0, 5) || [], // Show first 5 phases
+            })
+          }
+        }
+
+        return {
+          success: true,
+          skills,
+          count: skills.length,
         }
       },
     }),

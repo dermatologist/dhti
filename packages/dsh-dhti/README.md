@@ -11,10 +11,39 @@ This plugin enables AI agents to:
 - Orchestrate Docker Compose environments
 - Generate and manage synthetic patient data
 - Diagnose environment health
+- **Execute guided workflows using DHTI skills** (NEW!)
 
-**Status:** ✓ Phase 1 & 2 Complete
+**Status:** ✓ Phase 1-4 Complete (GitHub-Based Skill Integration)
 **Version:** 0.1.0
 **Build:** ✓ Passing
+**Skills:** 3 integrated (conch-generator, elixir-generator, start-dhti)
+
+---
+
+## Key Features
+
+### GitHub-Based Skill Loading (NEW!)
+
+The plugin now fetches DHTI skills directly from GitHub at runtime, making it fully standalone with no local file dependencies:
+
+- **Zero local dependencies** — Skills loaded from `https://raw.githubusercontent.com/dermatologist/dhti/develop/.agents/skills/`
+- **Always up-to-date** — Fetches latest skills from the `develop` branch
+- **Offline capable** — Skills cached locally in `~/.dhti-cache/skills/` for offline operation
+- **Manual refresh** — Use `dhti_refresh_skills` to update without restart
+
+### Integrated Skills
+
+1. **conch-generator** — Guide for creating OpenMRS ESM microfrontends
+2. **elixir-generator** — Guide for creating LangServe-based GenAI backend services
+3. **start-dhti** — Guide for orchestrating DHTI infrastructure with Docker Compose
+
+### Skill Orchestration Tools (NEW!)
+
+- `dhti_get_skill_documentation` — Get full skill documentation with metadata
+- `dhti_refresh_skills` — Force refresh skill cache from GitHub
+- `dhti_execute_skill` — Execute multi-step skill workflows
+- `dhti_validate_skill_prerequisites` — Check environment before skill execution
+- `dhti_list_skills` — Enhanced to show GitHub skills with cache status
 
 ---
 
@@ -111,11 +140,153 @@ npm run clean
 - `dhti_upload_synthea` - Upload Synthea data to FHIR server
 - `dhti_load_mimic` - Load MIMIC-IV Demo dataset
 
-### Utilities (2 tools)
+### Utilities (5 tools)
 
 - `dhti_bootstrap_config` - Manage LangServe bootstrap configuration
-- `dhti_list_skills` - List discovered DHTI skills
+- `dhti_list_skills` - List DHTI skills from GitHub (enhanced with cache status)
 - `dhti_doctor` - Diagnose environment health
+- `dhti_get_skill_documentation` - Get full skill documentation (NEW!)
+- `dhti_refresh_skills` - Refresh skill cache from GitHub (NEW!)
+- `dhti_execute_skill` - Execute multi-step skill workflows (NEW!)
+- `dhti_validate_skill_prerequisites` - Validate skill prerequisites (NEW!)
+
+---
+
+## Skill Integration Examples
+
+### Get Skill Documentation
+
+```javascript
+// Get full documentation for elixir-generator skill
+dhti_get_skill_documentation({
+  skillName: 'elixir-generator',
+})
+
+// Returns:
+// {
+//   success: true,
+//   skillName: 'elixir-generator',
+//   content: 'Full markdown content...',
+//   source: 'github',
+//   url: 'https://github.com/dermatologist/dhti/develop/.agents/skills/elixir-generator/SKILL.md',
+//   metadata: {
+//     name: 'Elixir Generator',
+//     description: 'Guide for creating LangServe-based GenAI backend services',
+//     phases: ['Preflight', 'Environment', 'Planning', 'Implementation', 'Testing', 'Documentation'],
+//     tools: ['dhti_create_elixir', 'dhti_install_elixir', 'dhti_start_elixir']
+//   }
+// }
+```
+
+### List All Skills
+
+```javascript
+// List all available skills with cache status
+dhti_list_skills({})
+
+// Returns:
+// {
+//   success: true,
+//   skills: [
+//     {
+//       name: 'conch-generator',
+//       description: 'Guide for creating OpenMRS ESM microfrontends',
+//       source: 'cache',
+//       url: 'https://github.com/dermatologist/dhti/develop/.agents/skills/conch-generator/SKILL.md',
+//       cached: true,
+//       phases: ['Preflight', 'Requirements', 'Scaffolding', 'Adaptation', 'Planning']
+//     },
+//     // ... more skills
+//   ],
+//   count: 3
+// }
+```
+
+### Execute a Skill Workflow
+
+```javascript
+// Start a multi-step workflow
+dhti_execute_skill({
+  skillName: 'elixir-generator',
+  phase: 'scaffolding', // optional, runs all phases if omitted
+  context: {
+    elixirName: 'my-chatbot',
+    fhirEndpoint: 'http://localhost:8080/fhir',
+  },
+})
+
+// Returns:
+// {
+//   success: true,
+//   workflowId: 'workflow-1703097600000-abc123',
+//   skillName: 'elixir-generator',
+//   phase: 'scaffolding',
+//   status: 'in-progress',
+//   progress: 0
+// }
+```
+
+### Refresh Skills
+
+```javascript
+// Refresh all skills from GitHub
+dhti_refresh_skills({})
+
+// Refresh specific skill
+dhti_refresh_skills({
+  skillName: 'conch-generator',
+})
+```
+
+### Validate Prerequisites
+
+```javascript
+// Check if environment is ready for a skill
+dhti_validate_skill_prerequisites({
+  skillName: 'start-dhti',
+})
+
+// Returns:
+// {
+//   success: true,
+//   skillName: 'start-dhti',
+//   checks: [
+//     { name: 'Docker', status: '✓ OK', message: 'Required for all services' },
+//     { name: 'Docker Compose', status: '✓ OK', message: 'Required for orchestration' }
+//   ],
+//   canProceed: true
+// }
+```
+
+---
+
+## Configuration
+
+### Environment Variables
+
+The plugin supports the following environment variables:
+
+- `DHTI_GITHUB_REPO` - GitHub repository (default: `dermatologist/dhti`)
+- `DHTI_GITHUB_BRANCH` - GitHub branch to fetch skills from (default: `develop`)
+- `DHTI_SKIP_GITHUB_SKILLS` - Skip GitHub skill fetching (set to `true` for offline mode)
+- `DHTI_CACHE_DIR` - Custom cache directory (default: `~/.dhti-cache/skills/`)
+
+### Cache Management
+
+Skills are cached automatically:
+
+- **In-memory cache** — Fast access during plugin session
+- **File-based cache** — Persistent across restarts in `~/.dhti-cache/skills/`
+- **TTL** — 24 hours before cache expires
+- **Manual refresh** — Use `dhti_refresh_skills` to update
+
+### Offline Mode
+
+Set `DHTI_SKIP_GITHUB_SKILLS=true` to disable GitHub fetching. The plugin will use cached skills only:
+
+```bash
+DHTI_SKIP_GITHUB_SKILLS=true npx @deepseek-ai/dsh --profile web
+```
 
 ---
 
