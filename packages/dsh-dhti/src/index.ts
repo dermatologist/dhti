@@ -748,8 +748,9 @@ function registerUtilityTools(ctx: Context) {
                 },
                 additionalProperties: false,
               },
+              required: true,
             },
-            summary: {type: 'string'},
+            summary: {type: 'string', required: true},
           },
           additionalProperties: false,
         },
@@ -769,11 +770,11 @@ function registerUtilityTools(ctx: Context) {
           const nodeResult = await runCommand('node', ['--version'], {cwd: workdir, timeout: 5000})
           checks.push({
             name: 'Node.js',
-            status: nodeResult.success ? `✓ OK (${nodeResult.output?.trim()})` : '✗ FAILED',
-            message: nodeResult.error,
+            status: nodeResult.success ? `OK (${nodeResult.output?.trim()})` : 'FAILED',
+            message: nodeResult.error || 'Check passed',
           })
         } catch (err: any) {
-          checks.push({name: 'Node.js', status: '✗ FAILED', message: err.message})
+          checks.push({name: 'Node.js', status: 'FAILED', message: err.message || 'Unknown error'})
         }
 
         // Check Docker
@@ -781,11 +782,11 @@ function registerUtilityTools(ctx: Context) {
           const dockerResult = await runCommand('docker', ['--version'], {cwd: workdir, timeout: 5000})
           checks.push({
             name: 'Docker',
-            status: dockerResult.success ? `✓ OK (${dockerResult.output?.trim()})` : '✗ FAILED',
-            message: dockerResult.error,
+            status: dockerResult.success ? `OK (${dockerResult.output?.trim()})` : 'FAILED',
+            message: dockerResult.error || 'Check passed',
           })
         } catch (err: any) {
-          checks.push({name: 'Docker', status: '✗ FAILED', message: err.message})
+          checks.push({name: 'Docker', status: 'FAILED', message: err.message || 'Unknown error'})
         }
 
         // Check Docker Compose
@@ -793,11 +794,11 @@ function registerUtilityTools(ctx: Context) {
           const composeResult = await runCommand('docker-compose', ['--version'], {cwd: workdir, timeout: 5000})
           checks.push({
             name: 'Docker Compose',
-            status: composeResult.success ? `✓ OK (${composeResult.output?.trim()})` : '✗ FAILED',
-            message: composeResult.error,
+            status: composeResult.success ? `OK (${composeResult.output?.trim()})` : 'FAILED',
+            message: composeResult.error || 'Check passed',
           })
         } catch (err: any) {
-          checks.push({name: 'Docker Compose', status: '✗ FAILED', message: err.message})
+          checks.push({name: 'Docker Compose', status: 'FAILED', message: err.message || 'Unknown error'})
         }
 
         // Check Python (optional for elixirs)
@@ -805,11 +806,11 @@ function registerUtilityTools(ctx: Context) {
           const pythonResult = await runCommand('python3', ['--version'], {cwd: workdir, timeout: 5000})
           checks.push({
             name: 'Python 3',
-            status: pythonResult.success ? `✓ OK (${pythonResult.output?.trim()})` : '⚠ NOT FOUND',
-            message: pythonResult.error,
+            status: pythonResult.success ? `OK (${pythonResult.output?.trim()})` : 'NOT_FOUND',
+            message: pythonResult.error || 'Optional - required for elixirs',
           })
         } catch (err: any) {
-          checks.push({name: 'Python 3', status: '⚠ NOT FOUND', message: 'Optional - required for elixirs'})
+          checks.push({name: 'Python 3', status: 'NOT_FOUND', message: 'Optional - required for elixirs'})
         }
 
         // Check running services if requested
@@ -818,16 +819,16 @@ function registerUtilityTools(ctx: Context) {
             const servicesResult = await runCommand('docker-compose', ['ps'], {cwd: workdir, timeout: 10000})
             checks.push({
               name: 'Running Services',
-              status: servicesResult.success ? '✓ OK' : '⚠ NO SERVICES',
+              status: servicesResult.success ? 'OK' : 'NO_SERVICES',
               message: servicesResult.output?.trim().split('\n')[1] || 'No services running',
             })
           } catch (err: any) {
-            checks.push({name: 'Running Services', status: '⚠ ERROR', message: 'Could not check services'})
+            checks.push({name: 'Running Services', status: 'ERROR', message: 'Could not check services'})
           }
         }
 
-        const allPassed = checks.every((c) => c.status.startsWith('✓'))
-        const hasWarnings = checks.some((c) => c.status.startsWith('⚠'))
+        const allPassed = checks.every((c) => c.status.startsWith('OK'))
+        const hasWarnings = checks.some((c) => c.status === 'NOT_FOUND')
 
         return {
           success: allPassed,
