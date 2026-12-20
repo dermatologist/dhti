@@ -312,6 +312,19 @@ Your final output for the current iteration may include:
 - Updated README.md,
 - A clear, up-to-date TODO list (with remaining future improvements, if any).
 
+### Installing and Starting with DHTI Infrastructure
+
+**For full DHTI environment setup:**
+
+If you want to install and start your elixir as part of a complete DHTI environment (with Docker Compose orchestration, LangServe, and other services), use the `start-dhti` skill instead of running tests locally. The `start-dhti` skill will:
+
+- Configure Docker Compose with the necessary services (langserve, and optionally openmrs for conch integration)
+- Install your elixir into the LangServe instance
+- Build and start the elixir as a Docker container
+- Provide a fully integrated development environment for testing your elixir with real infrastructure
+
+Refer to the `start-dhti` skill for detailed instructions on orchestrating your elixir with the complete DHTI ecosystem.
+
 Now proceed to implement the above steps carefully and methodically.
 
 ## Notes
