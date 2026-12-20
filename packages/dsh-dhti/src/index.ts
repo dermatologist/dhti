@@ -68,6 +68,7 @@ function registerElixirTools(ctx: Context) {
         template: {type: 'string', description: 'Template source: GitHub repo (e.g., org/repo) or local path'},
         branch: {type: 'string', description: 'Branch to use for GitHub templates (default: develop)'},
         workdir: {type: 'string', description: 'Working directory to create the elixir in'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -87,6 +88,7 @@ function registerElixirTools(ctx: Context) {
         const workdir = args.workdir || process.cwd()
         const argsArray = ['dhti-cli', 'elixir', 'init', '-f', './dhti/docker-compose.yml', '--name', args.name]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -123,6 +125,7 @@ function registerElixirTools(ctx: Context) {
         branch: {type: 'string', description: 'Branch for GitHub repos (default: develop)'},
         subdirectory: {type: 'string', description: 'Subdirectory in monorepo'},
         workdir: {type: 'string', description: 'Working directory'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -153,6 +156,7 @@ function registerElixirTools(ctx: Context) {
         if (args.branch) argsArray.push('--branch', args.branch)
         if (args.subdirectory && args.subdirectory !== 'none') argsArray.push('--subdirectory', args.subdirectory)
         if (args.workdir) argsArray.push('--workdir', args.workdir)
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -178,6 +182,7 @@ function registerElixirTools(ctx: Context) {
         name: {type: 'string', description: 'Name of the elixir to start', required: true},
         fhirEndpoint: {type: 'string', description: 'FHIR server endpoint URL'},
         workdir: {type: 'string', description: 'Working directory'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -198,6 +203,7 @@ function registerElixirTools(ctx: Context) {
         const argsArray = ['dhti-cli', 'elixir', 'start', '-f', './dhti/docker-compose.yml', '--name', args.name]
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
         if (args.workdir) argsArray.push('--workdir', args.workdir)
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -227,6 +233,7 @@ function registerConchTools(ctx: Context) {
         name: {type: 'string', description: 'Name for the conch', required: true},
         branch: {type: 'string', description: 'Branch for GitHub repos'},
         workdir: {type: 'string', description: 'Working directory'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -256,6 +263,7 @@ function registerConchTools(ctx: Context) {
         ]
         if (args.branch) argsArray.push('--branch', args.branch)
         if (args.workdir) argsArray.push('--workdir', args.workdir)
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -280,6 +288,7 @@ function registerConchTools(ctx: Context) {
       parameters: {
         name: {type: 'string', description: 'Name of the conch', required: true},
         workdir: {type: 'string', description: 'Working directory for the monorepo'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -298,6 +307,7 @@ function registerConchTools(ctx: Context) {
         const workdir = args.workdir || process.cwd()
         const argsArray = ['dhti-cli', 'conch', 'init', '-f', './dhti/docker-compose.yml', '--name', args.name]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -323,6 +333,7 @@ function registerConchTools(ctx: Context) {
         name: {type: 'string', description: 'Name of the conch to start', required: true},
         workdir: {type: 'string', description: 'Working directory'},
         sources: {type: 'string', description: 'Sources configuration'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -343,6 +354,7 @@ function registerConchTools(ctx: Context) {
         const argsArray = ['dhti-cli', 'conch', 'start', '-f', './dhti/docker-compose.yml', '--name', args.name]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.sources) argsArray.push('--sources', args.sources)
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -384,6 +396,7 @@ function registerEnvironmentTools(ctx: Context) {
           },
           additionalProperties: false,
         },
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -418,6 +431,7 @@ function registerEnvironmentTools(ctx: Context) {
         for (const module of enabledModules) {
           argsArray.push('-m', module)
         }
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -442,6 +456,7 @@ function registerEnvironmentTools(ctx: Context) {
         '⚠️ Uses npx dhti-cli exclusively. Start the Docker Compose stack from the compose file. Use this to launch all configured DHTI services. Part of the `start-dhti` workflow - used in the start phase.',
       parameters: {
         composeFile: {type: 'string', description: 'Path to docker-compose.yml file'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -460,6 +475,7 @@ function registerEnvironmentTools(ctx: Context) {
         const workdir = process.cwd()
         const argsArray = ['dhti-cli', 'docker', 'up', '-f', './dhti/docker-compose.yml']
         if (args.composeFile) argsArray.push('--file', args.composeFile)
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -484,6 +500,7 @@ function registerEnvironmentTools(ctx: Context) {
       parameters: {
         composeFile: {type: 'string', description: 'Path to docker-compose.yml file'},
         removeVolumes: {type: 'boolean', description: 'Also remove data volumes'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -503,6 +520,7 @@ function registerEnvironmentTools(ctx: Context) {
         const argsArray = ['dhti-cli', 'docker', 'down', '-f', './dhti/docker-compose.yml']
         if (args.composeFile) argsArray.push('--file', args.composeFile)
         if (args.removeVolumes) argsArray.push('--volumes')
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -529,6 +547,7 @@ function registerEnvironmentTools(ctx: Context) {
         type: {type: 'string', description: 'Type: elixir or conch', required: true},
         name: {type: 'string', description: 'Image name', required: true},
         tag: {type: 'string', description: 'Image tag (default: latest)'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -560,6 +579,7 @@ function registerEnvironmentTools(ctx: Context) {
           args.name,
         ]
         if (args.tag) argsArray.push('--tag', args.tag)
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -589,6 +609,7 @@ function registerDataTools(ctx: Context) {
         demographics: {type: 'string', description: 'Demographics file path'},
         seed: {type: 'integer', description: 'Random seed for reproducibility'},
         outputDir: {type: 'string', description: 'Output directory for generated data'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -621,6 +642,7 @@ function registerDataTools(ctx: Context) {
         if (args.demographics) argsArray.push('--demographics', args.demographics)
         if (args.seed) argsArray.push('--seed', args.seed.toString())
         if (args.outputDir) argsArray.push('--output', args.outputDir)
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -646,6 +668,7 @@ function registerDataTools(ctx: Context) {
       parameters: {
         dataPath: {type: 'string', description: 'Path to Synthea output directory', required: true},
         fhirEndpoint: {type: 'string', description: 'FHIR server endpoint URL'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -668,6 +691,7 @@ function registerDataTools(ctx: Context) {
         const workdir = process.cwd()
         const argsArray = ['dhti-cli', 'synthea', 'upload', '-f', './dhti/docker-compose.yml', '--path', args.dataPath]
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -693,6 +717,7 @@ function registerDataTools(ctx: Context) {
       parameters: {
         fhirEndpoint: {type: 'string', description: 'FHIR server endpoint URL'},
         clearExisting: {type: 'boolean', description: 'Clear existing data before loading'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -712,6 +737,7 @@ function registerDataTools(ctx: Context) {
         const argsArray = ['dhti-cli', 'mimic', 'load', '-f', './dhti/docker-compose.yml']
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
         if (args.clearExisting) argsArray.push('--clear')
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -738,6 +764,7 @@ function registerUtilityTools(ctx: Context) {
       parameters: {
         action: {type: 'string', description: 'Action: sync, update, or create', required: true},
         container: {type: 'string', description: 'Container name to copy bootstrap to'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
@@ -764,6 +791,7 @@ function registerUtilityTools(ctx: Context) {
           args.action,
         ]
         if (args.container) argsArray.push('--container', args.container)
+        if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
@@ -788,6 +816,7 @@ function registerUtilityTools(ctx: Context) {
       parameters: {
         workdir: {type: 'string', description: 'Working directory to diagnose'},
         checkServices: {type: 'boolean', description: 'Also check running Docker services'},
+        dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
         schema: {
