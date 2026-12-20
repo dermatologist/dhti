@@ -16,8 +16,8 @@ export async function runDhtiCli(
   // Add default flags for all commands
   // -w: Set workdir to ./dhti (relative to current workspace)
   // -f: Set compose file to ./dhti/docker-compose.yml
-  args.push('--w', './dhti')
-  args.push('--f', './dhti/docker-compose.yml')
+  args.push('-w', './dhti')
+  args.push('-f', './dhti/docker-compose.yml')
 
   // Add provided flags
   for (const [key, value] of Object.entries(flags)) {
@@ -42,15 +42,15 @@ export async function runDhtiCli(
   if (!result.success) {
     return {
       success: false,
-      message: result.error,
+      message: result.error || 'Command failed',
     }
   }
 
   // Parse output - assume success if command ran without error
+  // Only return JSON-serializable properties
   return {
     success: true,
     message: result.output?.trim() || 'Command executed successfully',
-    output: result.output,
   }
 }
 
