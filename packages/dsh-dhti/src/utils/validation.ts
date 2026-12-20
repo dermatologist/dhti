@@ -1,5 +1,5 @@
-import path from 'node:path'
 import fs from 'node:fs'
+import path from 'node:path'
 
 /**
  * Validate elixir slug format
@@ -10,7 +10,7 @@ export function validateElixirSlug(slug: string): boolean {
     return false
   }
 
-  const pattern = /^[a-z0-9-]+$/
+  const pattern = /^[\da-z-]+$/
   return pattern.test(slug)
 }
 
@@ -27,7 +27,7 @@ export function validatePopulation(population: number): boolean {
     return false
   }
 
-  return population >= 1 && population <= 100000
+  return population >= 1 && population <= 100_000
 }
 
 /**
@@ -117,10 +117,10 @@ export function fileExists(filePath: string): boolean {
  */
 export function sanitizeErrorMessage(error: string): string {
   // Remove absolute paths (keep relative)
-  let sanitized = error.replace(/\/[a-zA-Z0-9_/-]+\/[a-zA-Z0-9_/-]*/g, '[PATH]')
+  let sanitized = error.replaceAll(/\/[\w/-]+\/[\w/-]*/g, '[PATH]')
 
   // Remove potential tokens/secrets (long hex strings)
-  sanitized = sanitized.replace(/[a-f0-9]{32,}/gi, '[SECRET]')
+  sanitized = sanitized.replaceAll(/[\da-f]{32,}/gi, '[SECRET]')
 
   return sanitized
 }

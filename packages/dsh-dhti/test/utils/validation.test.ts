@@ -1,6 +1,7 @@
-import {describe, it} from 'node:test'
 import assert from 'node:assert'
-import {validateElixirSlug, validatePopulation, validatePath, isBlockedSecretPath} from '../../src/utils/validation.js'
+import {describe, it} from 'node:test'
+
+import {isBlockedSecretPath, validateElixirSlug, validatePath, validatePopulation} from '../../lib/utils/validation.js'
 
 describe('Validation Utilities', () => {
   describe('validateElixirSlug', () => {
@@ -25,13 +26,13 @@ describe('Validation Utilities', () => {
     it('should accept valid population values', () => {
       assert.ok(validatePopulation(1))
       assert.ok(validatePopulation(100))
-      assert.ok(validatePopulation(10000))
-      assert.ok(validatePopulation(100000))
+      assert.ok(validatePopulation(10_000))
+      assert.ok(validatePopulation(100_000))
     })
 
     it('should reject invalid population values', () => {
       assert.ok(!validatePopulation(0)) // too small
-      assert.ok(!validatePopulation(100001)) // too large
+      assert.ok(!validatePopulation(100_001)) // too large
       assert.ok(!validatePopulation(-1)) // negative
       assert.ok(!validatePopulation(1.5)) // not integer
     })

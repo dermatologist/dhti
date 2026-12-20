@@ -57,7 +57,7 @@ function registerElixirTools(ctx: Context) {
     defineTool({
       name: 'dhti_create_elixir',
       description:
-        '⚠️ Uses npx dhti-cli exclusively. Scaffold a new DHTI elixir (GenAI backend service) from a template. Use this when you need to create a new elixir project with a specific name, optionally from a GitHub repository or local template directory. Part of the `elixir-generator` workflow. See skill documentation for complete phase-by-phase guidance.',
+        '⚠️ Uses npx dhti-cli exclusively. Scaffold a new DHTI elixir (GenAI backend service) from a template. Use this when you need to create a new elixir project with a specific name, optionally from a GitHub repository or local template directory. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the elixir-generator skill.',
       parameters: {
         name: {
           type: 'string',
@@ -111,7 +111,7 @@ function registerElixirTools(ctx: Context) {
     defineTool({
       name: 'dhti_install_elixir',
       description:
-        '⚠️ Uses npx dhti-cli exclusively. Install an existing elixir from a GitHub repository or local directory into the DHTI environment. Supports monorepos with subdirectory flag. Part of the `elixir-generator` workflow. See skill documentation for complete phase-by-phase guidance.',
+        '⚠️ Uses npx dhti-cli exclusively. Install an existing elixir from a GitHub repository or local directory into the DHTI environment. Supports monorepos with subdirectory flag. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the elixir-generator skill.',
       parameters: {
         source: {type: 'string', description: 'Source: GitHub repo (org/repo) or local path', required: true},
         name: {type: 'string', description: 'Name for the elixir installation', required: true},
@@ -164,7 +164,7 @@ function registerElixirTools(ctx: Context) {
     defineTool({
       name: 'dhti_start_elixir',
       description:
-        '⚠️ Uses npx dhti-cli exclusively. Start an elixir in the CDS-Hooks sandbox with a FHIR endpoint. Use this to run an installed elixir as a clinical decision support service. Part of the `elixir-generator` workflow - typically used in the testing phase.',
+        '⚠️ Uses npx dhti-cli exclusively. Start an elixir in the CDS-Hooks sandbox with a FHIR endpoint. Use this to run an installed elixir as a clinical decision support service. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the elixir-generator skill.',
       parameters: {
         name: {type: 'string', description: 'Name of the elixir to start', required: true},
         fhirEndpoint: {type: 'string', description: 'FHIR server endpoint URL'},
@@ -208,7 +208,7 @@ function registerConchTools(ctx: Context) {
     defineTool({
       name: 'dhti_install_conch',
       description:
-        '⚠️ Uses npx dhti-cli exclusively. Install a DHTI conch (OpenMRS frontend module) from GitHub or local directory. Conches are microfrontends that integrate with OpenMRS 3.x. Part of the `conch-generator` workflow. See skill documentation for complete phase-by-phase guidance.',
+        '⚠️ Uses npx dhti-cli exclusively. Install a DHTI conch (OpenMRS frontend module) from GitHub or local directory. Conches are microfrontends that integrate with OpenMRS 3.x. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the conch-generator skill.',
       parameters: {
         source: {type: 'string', description: 'Source: GitHub repo or local path', required: true},
         name: {type: 'string', description: 'Name for the conch', required: true},
@@ -259,7 +259,7 @@ function registerConchTools(ctx: Context) {
     defineTool({
       name: 'dhti_init_conch',
       description:
-        '⚠️ Uses npx dhti-cli exclusively. Initialize a new conch in a monorepo workspace. Use this to set up the workspace structure for multiple conches. Part of the `conch-generator` workflow - typically used in the scaffolding phase.',
+        '⚠️ Uses npx dhti-cli exclusively. Initialize a new conch in a monorepo workspace. Use this to set up the workspace structure for multiple conches. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the conch-generator skill.',
       parameters: {
         name: {type: 'string', description: 'Name of the conch', required: true},
         workdir: {type: 'string', description: 'Working directory for the monorepo'},
@@ -297,7 +297,7 @@ function registerConchTools(ctx: Context) {
     defineTool({
       name: 'dhti_start_conch',
       description:
-        '⚠️ Uses npx dhti-cli exclusively. Start a conch in OpenMRS with specified workdir and sources. Use this to run a conch module in the OpenMRS environment. Part of the `conch-generator` workflow - typically used in the testing and running phases.',
+        '⚠️ Uses npx dhti-cli exclusively. Start a conch in OpenMRS with specified workdir and sources. Use this to run a conch module in the OpenMRS environment. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the conch-generator skill.',
       parameters: {
         name: {type: 'string', description: 'Name of the conch to start', required: true},
         workdir: {type: 'string', description: 'Working directory'},
@@ -762,24 +762,77 @@ function registerUtilityTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = ['dhti-cli', 'docktor', 'check', '-f', './dhti/docker-compose.yml']
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
-
-        // Parse the output to extract check results
         const checks = []
-        if (result.success) {
-          // Default checks if docktor succeeds
-          checks.push(
-            {name: 'Node.js', status: '✓ OK'},
-            {name: 'Docker', status: '✓ OK'},
-            {name: 'Docker Compose', status: '✓ OK'},
-          )
+
+        // Check Node.js
+        try {
+          const nodeResult = await runCommand('node', ['--version'], {cwd: workdir, timeout: 5000})
+          checks.push({
+            name: 'Node.js',
+            status: nodeResult.success ? `✓ OK (${nodeResult.output?.trim()})` : '✗ FAILED',
+            message: nodeResult.error,
+          })
+        } catch (err: any) {
+          checks.push({name: 'Node.js', status: '✗ FAILED', message: err.message})
         }
 
+        // Check Docker
+        try {
+          const dockerResult = await runCommand('docker', ['--version'], {cwd: workdir, timeout: 5000})
+          checks.push({
+            name: 'Docker',
+            status: dockerResult.success ? `✓ OK (${dockerResult.output?.trim()})` : '✗ FAILED',
+            message: dockerResult.error,
+          })
+        } catch (err: any) {
+          checks.push({name: 'Docker', status: '✗ FAILED', message: err.message})
+        }
+
+        // Check Docker Compose
+        try {
+          const composeResult = await runCommand('docker-compose', ['--version'], {cwd: workdir, timeout: 5000})
+          checks.push({
+            name: 'Docker Compose',
+            status: composeResult.success ? `✓ OK (${composeResult.output?.trim()})` : '✗ FAILED',
+            message: composeResult.error,
+          })
+        } catch (err: any) {
+          checks.push({name: 'Docker Compose', status: '✗ FAILED', message: err.message})
+        }
+
+        // Check Python (optional for elixirs)
+        try {
+          const pythonResult = await runCommand('python3', ['--version'], {cwd: workdir, timeout: 5000})
+          checks.push({
+            name: 'Python 3',
+            status: pythonResult.success ? `✓ OK (${pythonResult.output?.trim()})` : '⚠ NOT FOUND',
+            message: pythonResult.error,
+          })
+        } catch (err: any) {
+          checks.push({name: 'Python 3', status: '⚠ NOT FOUND', message: 'Optional - required for elixirs'})
+        }
+
+        // Check running services if requested
+        if (args.checkServices) {
+          try {
+            const servicesResult = await runCommand('docker-compose', ['ps'], {cwd: workdir, timeout: 10000})
+            checks.push({
+              name: 'Running Services',
+              status: servicesResult.success ? '✓ OK' : '⚠ NO SERVICES',
+              message: servicesResult.output?.trim().split('\n')[1] || 'No services running',
+            })
+          } catch (err: any) {
+            checks.push({name: 'Running Services', status: '⚠ ERROR', message: 'Could not check services'})
+          }
+        }
+
+        const allPassed = checks.every((c) => c.status.startsWith('✓'))
+        const hasWarnings = checks.some((c) => c.status.startsWith('⚠'))
+
         return {
-          success: result.success,
+          success: allPassed,
           checks,
-          summary: result.success ? 'All checks passed' : result.error || 'Command failed',
+          summary: allPassed ? 'All checks passed' : hasWarnings ? 'Some checks have warnings' : 'Some checks failed',
         }
       },
     }),

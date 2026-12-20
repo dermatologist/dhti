@@ -3,23 +3,24 @@
  * Supports TTL-based expiry and manual invalidation
  */
 
-import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
+import fs from 'node:fs/promises'
 import path from 'node:path'
-import {getCacheDirectory, GITHUB_BRANCH} from './github-config.js'
+
+import {GITHUB_BRANCH, getCacheDirectory} from './github-config.js'
 
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000 // 24 hours
 
 export interface CacheEntry {
-  content: string
-  timestamp: number
   branch: string
+  content: string
   hash: string
+  timestamp: number
 }
 
 export interface CacheOptions {
-  ttlMs?: number
   enableFileCache?: boolean
+  ttlMs?: number
 }
 
 /**
@@ -30,8 +31,9 @@ function simpleHash(content: string): string {
   for (let i = 0; i < content.length; i++) {
     const char = content.charCodeAt(i)
     hash = (hash << 5) - hash + char
-    hash = hash & hash // Convert to 32-bit integer
+    hash &= hash // Convert to 32-bit integer
   }
+
   return Math.abs(hash).toString(16)
 }
 
@@ -39,10 +41,10 @@ function simpleHash(content: string): string {
  * Skill cache with in-memory and optional file-based persistence
  */
 export class SkillCache {
-  private memoryCache: Map<string, CacheEntry>
   private cacheDir: string
-  private ttlMs: number
   private enableFileCache: boolean
+  private memoryCache: Map<string, CacheEntry>
+  private ttlMs: number
 
   constructor(options: CacheOptions = {}) {
     this.memoryCache = new Map()
@@ -52,30 +54,25 @@ export class SkillCache {
   }
 
   /**
-   * Get cache key for a skill
+   * Clear all cache
    */
-  private getCacheKey(skillName: string): string {
-    return `${skillName}-${GITHUB_BRANCH}`
-  }
+  async clear(): Promise<void> {
+    this.memoryCache.clear()
 
-  /**
-   * Get file path for cached skill
-   */
-  private getCacheFilePath(skillName: string): string {
-    return path.join(this.cacheDir, `${skillName}-${GITHUB_BRANCH}.md`)
-  }
-
-  /**
-   * Check if cache entry is expired
-   */
-  private isExpired(entry: CacheEntry): boolean {
-    return Date.now() - entry.timestamp > this.ttlMs
+    if (this.enableFileCache) {
+      try {
+        await fs.rm(this.cacheDir, {force: true, recursive: true})
+        console.log('[SkillCache] Cleared all cache')
+      } catch (error: any) {
+        console.error('[SkillCache] Error clearing cache:', error.message)
+      }
+    }
   }
 
   /**
    * Get skill from cache (memory first, then file)
    */
-  async get(skillName: string): Promise<string | null> {
+  async get(skillName: string): Promise<null | string> {
     const cacheKey = this.getCacheKey(skillName)
 
     // Check memory cache
@@ -89,7 +86,7 @@ export class SkillCache {
     if (this.enableFileCache) {
       try {
         const filePath = this.getCacheFilePath(skillName)
-        const fileContent = await fs.readFile(filePath, 'utf-8')
+        const fileContent = await fs.readFile(filePath, 'utf8')
         const fileEntry: CacheEntry = JSON.parse(fileContent)
 
         if (!this.isExpired(fileEntry)) {
@@ -97,9 +94,10 @@ export class SkillCache {
           // Promote to memory cache
           this.memoryCache.set(cacheKey, fileEntry)
           return fileEntry.content
-        } else {
-          console.log(`[SkillCache] File cache expired for ${skillName}`)
         }
+ 
+          console.log(`[SkillCache] File cache expired for ${skillName}`)
+        
       } catch (error: any) {
         if (error.code !== 'ENOENT') {
           console.error(`[SkillCache] Error reading cache file for ${skillName}:`, error.message)
@@ -111,30 +109,29 @@ export class SkillCache {
   }
 
   /**
-   * Set skill in cache (memory and file)
+   * Get cache statistics
    */
-  async set(skillName: string, content: string): Promise<void> {
-    const cacheKey = this.getCacheKey(skillName)
-    const entry: CacheEntry = {
-      content,
-      timestamp: Date.now(),
-      branch: GITHUB_BRANCH,
-      hash: simpleHash(content),
+  getStats(): {
+    fileSize: number
+    memorySize: number
+    skills: string[]
+  } {
+    const memorySkills = [...this.memoryCache.keys()].map((key) => 
+       key.split('-').slice(0, -1).join('-') // Remove branch suffix
+    )
+
+    let fileSkills: string[] = []
+    if (this.enableFileCache && fsSync.existsSync(this.cacheDir)) {
+      fileSkills = fsSync
+        .readdirSync(this.cacheDir)
+        .filter((f: string) => f.endsWith('.md'))
+        .map((f: string) => f.replace(/-\w+\.md$/, ''))
     }
 
-    // Update memory cache
-    this.memoryCache.set(cacheKey, entry)
-
-    // Update file cache
-    if (this.enableFileCache) {
-      try {
-        await fs.mkdir(this.cacheDir, {recursive: true})
-        const filePath = this.getCacheFilePath(skillName)
-        await fs.writeFile(filePath, JSON.stringify(entry, null, 2))
-        console.log(`[SkillCache] Cached ${skillName} to disk (${content.length} bytes)`)
-      } catch (error: any) {
-        console.error(`[SkillCache] Error writing cache file for ${skillName}:`, error.message)
-      }
+    return {
+      fileSize: fileSkills.length,
+      memorySize: this.memoryCache.size,
+      skills: [...new Set([...memorySkills, ...fileSkills])],
     }
   }
 
@@ -159,46 +156,52 @@ export class SkillCache {
   }
 
   /**
-   * Clear all cache
+   * Set skill in cache (memory and file)
    */
-  async clear(): Promise<void> {
-    this.memoryCache.clear()
+  async set(skillName: string, content: string): Promise<void> {
+    const cacheKey = this.getCacheKey(skillName)
+    const entry: CacheEntry = {
+      branch: GITHUB_BRANCH,
+      content,
+      hash: simpleHash(content),
+      timestamp: Date.now(),
+    }
 
+    // Update memory cache
+    this.memoryCache.set(cacheKey, entry)
+
+    // Update file cache
     if (this.enableFileCache) {
       try {
-        await fs.rm(this.cacheDir, {recursive: true, force: true})
-        console.log('[SkillCache] Cleared all cache')
+        await fs.mkdir(this.cacheDir, {recursive: true})
+        const filePath = this.getCacheFilePath(skillName)
+        await fs.writeFile(filePath, JSON.stringify(entry, null, 2))
+        console.log(`[SkillCache] Cached ${skillName} to disk (${content.length} bytes)`)
       } catch (error: any) {
-        console.error('[SkillCache] Error clearing cache:', error.message)
+        console.error(`[SkillCache] Error writing cache file for ${skillName}:`, error.message)
       }
     }
   }
 
   /**
-   * Get cache statistics
+   * Get file path for cached skill
    */
-  getStats(): {
-    memorySize: number
-    fileSize: number
-    skills: string[]
-  } {
-    const memorySkills = Array.from(this.memoryCache.keys()).map((key) => {
-      return key.split('-').slice(0, -1).join('-') // Remove branch suffix
-    })
+  private getCacheFilePath(skillName: string): string {
+    return path.join(this.cacheDir, `${skillName}-${GITHUB_BRANCH}.md`)
+  }
 
-    let fileSkills: string[] = []
-    if (this.enableFileCache && fsSync.existsSync(this.cacheDir)) {
-      fileSkills = fsSync
-        .readdirSync(this.cacheDir)
-        .filter((f: string) => f.endsWith('.md'))
-        .map((f: string) => f.replace(/-\w+\.md$/, ''))
-    }
+  /**
+   * Get cache key for a skill
+   */
+  private getCacheKey(skillName: string): string {
+    return `${skillName}-${GITHUB_BRANCH}`
+  }
 
-    return {
-      memorySize: this.memoryCache.size,
-      fileSize: fileSkills.length,
-      skills: [...new Set([...memorySkills, ...fileSkills])],
-    }
+  /**
+   * Check if cache entry is expired
+   */
+  private isExpired(entry: CacheEntry): boolean {
+    return Date.now() - entry.timestamp > this.ttlMs
   }
 }
 

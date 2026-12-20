@@ -1,9 +1,10 @@
-import {describe, it} from 'node:test'
 import assert from 'node:assert'
-import {discoverSkills} from '../../src/utils/skill-discovery.js'
 import fs from 'node:fs'
-import path from 'node:path'
 import os from 'node:os'
+import path from 'node:path'
+import {afterEach, beforeEach, describe, it} from 'node:test'
+
+import {discoverSkills} from '../../lib/utils/skill-discovery.js'
 
 describe('Skill Discovery', () => {
   let testDir: string
@@ -13,7 +14,7 @@ describe('Skill Discovery', () => {
   })
 
   afterEach(() => {
-    fs.rmSync(testDir, {recursive: true, force: true})
+    fs.rmSync(testDir, {force: true, recursive: true})
   })
 
   describe('discoverSkills', () => {
@@ -123,9 +124,9 @@ description: Duplicate skill
       const skills = discoverSkills(testDir)
 
       // Should deduplicate or include both with different paths
-      assert.ok(skills.length >= 1)
+      assert.ok(skills.length > 0)
       const dupSkills = skills.filter((s) => s.name === 'dup-skill')
-      assert.ok(dupSkills.length >= 1)
+      assert.ok(dupSkills.length > 0)
     })
 
     it('should respect max skills cap', () => {
@@ -183,13 +184,3 @@ description:
     })
   })
 })
-
-function beforeEach(fn: () => void) {
-  // Mock beforeEach for Node.js test
-  describe.beforeEach(fn)
-}
-
-function afterEach(fn: () => void) {
-  // Mock afterEach for Node.js test
-  describe.afterEach(fn)
-}

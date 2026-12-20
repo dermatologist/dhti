@@ -24,18 +24,18 @@ const ALLOWLISTED_EXECUTABLES = new Set([
 
 export interface CommandOptions {
   cwd: string
-  timeout?: number
-  signal?: AbortSignal
   outputCap?: number
+  signal?: AbortSignal
+  timeout?: number
 }
 
 export interface CommandResult {
-  success: boolean
-  output?: string
   error?: string
+  output?: string
+  success: boolean
 }
 
-const DEFAULT_TIMEOUT = 30000 // 30 seconds
+const DEFAULT_TIMEOUT = 30_000 // 30 seconds
 const DEFAULT_OUTPUT_CAP = 5000 // 5000 characters
 
 /**
@@ -46,49 +46,33 @@ export async function runCommand(command: string, args: string[], options: Comma
   // Validate executable is in allowlist
   if (!ALLOWLISTED_EXECUTABLES.has(command)) {
     return {
+      error: `Command '${command}' is not in the allowlist. Only allowed executables: ${[...ALLOWLISTED_EXECUTABLES].join(', ')}`,
       success: false,
-      error: `Command '${command}' is not in the allowlist. Only allowed executables: ${Array.from(ALLOWLISTED_EXECUTABLES).join(', ')}`,
     }
   }
 
-  const {cwd, timeout = DEFAULT_TIMEOUT, signal, outputCap = DEFAULT_OUTPUT_CAP} = options
+  const {cwd, outputCap = DEFAULT_OUTPUT_CAP, signal, timeout = DEFAULT_TIMEOUT} = options
 
   // Validate cwd is a string
   if (typeof cwd !== 'string' || !cwd) {
     return {
-      success: false,
       error: 'Invalid working directory: must be a non-empty string',
+      success: false,
     }
   }
-
-  // Set up timeout tracking (outside try block for proper scoping)
-  let timeoutId: NodeJS.Timeout | undefined
 
   try {
     // Create abort controller if signal not provided
     const controller = signal ? null : new AbortController()
     const effectiveSignal = signal || controller!.signal
 
-    // Set timeout if not already handled by signal
-    if (!signal && timeout > 0) {
-      timeoutId = setTimeout(() => {
-        controller!.abort(new Error(`Command timed out after ${timeout}ms`))
-      }, timeout)
-    }
-
-    // Execute command with signal
-    const {stdout, stderr} = await execFileAsync(command, args, {
+    // Execute command with timeout and signal (no manual timeout needed - execFile handles it)
+    const {stderr, stdout} = await execFileAsync(command, args, {
       cwd,
-      timeout,
-      signal: effectiveSignal,
       maxBuffer: outputCap * 2, // Allow some buffer for internal processing
+      signal: effectiveSignal,
+      timeout,
     })
-
-    // Clear timeout if command completed successfully
-    if (timeoutId) {
-      clearTimeout(timeoutId)
-      timeoutId = undefined
-    }
 
     // Combine stdout and stderr, apply output cap
     let output = stdout
@@ -102,43 +86,38 @@ export async function runCommand(command: string, args: string[], options: Comma
     }
 
     return {
-      success: true,
       output: output || '',
+      success: true,
     }
   } catch (error: any) {
-    // Clear timeout on error
-    if (timeoutId !== undefined) {
-      clearTimeout(timeoutId)
-    }
-
     // Handle abort
     if (error.name === 'AbortError' || error.message?.includes('abort')) {
       return {
-        success: false,
         error: `Command was aborted: ${error.message}`,
+        success: false,
       }
     }
 
     // Handle timeout
     if (error.code === 'ETIMEDOUT' || error.message?.includes('timed out')) {
       return {
-        success: false,
         error: `Command timed out after ${timeout}ms`,
+        success: false,
       }
     }
 
     // Handle not found
     if (error.code === 'ENOENT') {
       return {
-        success: false,
         error: `Command not found: ${command}. Please ensure it is installed and in PATH.`,
+        success: false,
       }
     }
 
     // Handle other errors
     return {
-      success: false,
       error: `Command failed: ${error.message || 'Unknown error'}${error.code ? ` (Exit code: ${error.code})` : ''}`,
+      success: false,
     }
   }
 }

@@ -3,14 +3,14 @@
  * Handles network errors gracefully with timeouts
  */
 
-import {getSkillRawUrl, shouldSkipGitHubSkills, GITHUB_BRANCH, GITHUB_REPO} from './github-config.js'
+import {GITHUB_BRANCH, GITHUB_REPO, getSkillRawUrl, shouldSkipGitHubSkills} from './github-config.js'
 
-const FETCH_TIMEOUT_MS = 10000 // 10 seconds
+const FETCH_TIMEOUT_MS = 10_000 // 10 seconds
 
 export interface FetchResult {
-  success: boolean
   content?: string
   error?: string
+  success: boolean
   url: string
 }
 
@@ -18,7 +18,7 @@ export interface FetchResult {
  * Fetch a skill's SKILL.md content from GitHub
  * Returns null on failure (network error, 404, timeout)
  */
-export async function fetchSkillFromGitHub(skillName: string): Promise<string | null> {
+export async function fetchSkillFromGitHub(skillName: string): Promise<null | string> {
   // Check if GitHub fetching is disabled
   if (shouldSkipGitHubSkills()) {
     console.log(`[GitHubFetcher] GitHub skills disabled via DHTI_SKIP_GITHUB_SKILLS`)
@@ -33,11 +33,11 @@ export async function fetchSkillFromGitHub(skillName: string): Promise<string | 
 
   try {
     const response = await fetch(url, {
-      signal: controller.signal,
       headers: {
         Accept: 'text/markdown',
         'User-Agent': 'dsh-dhti-plugin/0.1.0',
       },
+      signal: controller.signal,
     })
 
     clearTimeout(timeoutId)
@@ -47,10 +47,12 @@ export async function fetchSkillFromGitHub(skillName: string): Promise<string | 
         console.log(`[GitHubFetcher] Skill ${skillName} not found on GitHub (${response.status})`)
         return null
       }
+
       if (response.status === 403) {
         console.log(`[GitHubFetcher] Rate limited by GitHub (${response.status}). Consider using cache or auth token.`)
         return null
       }
+
       console.error(`[GitHubFetcher] Failed to fetch ${skillName}: ${response.status} ${response.statusText}`)
       return null
     }
@@ -72,6 +74,7 @@ export async function fetchSkillFromGitHub(skillName: string): Promise<string | 
     } else {
       console.error(`[GitHubFetcher] Network error fetching ${skillName}:`, error.message)
     }
+
     return null
   } finally {
     clearTimeout(timeoutId)
@@ -81,8 +84,8 @@ export async function fetchSkillFromGitHub(skillName: string): Promise<string | 
 /**
  * Fetch multiple skills in parallel
  */
-export async function fetchSkillsFromGitHub(skillNames: string[]): Promise<Record<string, string | null>> {
-  const results: Record<string, string | null> = {}
+export async function fetchSkillsFromGitHub(skillNames: string[]): Promise<Record<string, null | string>> {
+  const results: Record<string, null | string> = {}
 
   const promises = skillNames.map(async (skillName) => {
     const content = await fetchSkillFromGitHub(skillName)

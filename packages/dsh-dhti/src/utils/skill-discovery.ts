@@ -1,12 +1,12 @@
+import yaml from 'js-yaml'
 import fs from 'node:fs'
 import path from 'node:path'
-import yaml from 'js-yaml'
 
 export interface Skill {
-  name: string
   description: string
+  name: string
   path: string
-  type: 'skill' | 'agents'
+  type: 'agents' | 'skill'
 }
 
 export interface DiscoveryOptions {
@@ -44,6 +44,7 @@ export function discoverSkills(rootDir: string, options: DiscoveryOptions = {}):
           skills.push(skill)
         }
       }
+
       continue
     }
 
@@ -104,12 +105,12 @@ function searchDirectory(dir: string, rootDir: string, skills: Skill[], maxSkill
 /**
  * Parse a skill file and extract metadata from YAML frontmatter
  */
-function parseSkillFile(filePath: string, rootDir: string, type: 'skill' | 'agents'): Skill | null {
+function parseSkillFile(filePath: string, rootDir: string, type: 'agents' | 'skill'): Skill | null {
   try {
     const content = fs.readFileSync(filePath, 'utf8')
 
     // Extract YAML frontmatter (between --- markers)
-    const frontmatterMatch = content.match(/^---\n([\s\S]*?)\n---/)
+    const frontmatterMatch = content.match(/^---\n([\S\s]*?)\n---/)
 
     if (!frontmatterMatch) {
       // No frontmatter, skip
@@ -132,8 +133,8 @@ function parseSkillFile(filePath: string, rootDir: string, type: 'skill' | 'agen
       const relativePath = path.relative(rootDir, filePath)
 
       return {
-        name,
         description,
+        name,
         path: relativePath,
         type,
       }

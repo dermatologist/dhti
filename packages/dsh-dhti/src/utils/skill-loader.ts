@@ -5,17 +5,18 @@
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
+
+import {getSkillWebUrl} from './github-config.js'
 import {fetchSkillFromGitHub, isValidSkillContent} from './github-fetcher.js'
 import {skillCache} from './skill-cache.js'
-import {getSkillWebUrl} from './github-config.js'
 
 export interface SkillContent {
-  name: string
-  content: string
-  source: 'github' | 'cache' | 'local'
-  url?: string
   cached: boolean
+  content: string
+  name: string
+  source: 'cache' | 'github' | 'local'
   timestamp: number
+  url?: string
 }
 
 /**
@@ -33,12 +34,12 @@ export async function loadSkill(skillName: string): Promise<SkillContent | null>
   if (cachedContent && isValidSkillContent(cachedContent)) {
     console.log(`[SkillLoader] Loaded ${skillName} from cache`)
     return {
-      name: skillName,
-      content: cachedContent,
-      source: 'cache',
-      url: getSkillWebUrl(skillName),
       cached: true,
+      content: cachedContent,
+      name: skillName,
+      source: 'cache',
       timestamp: Date.now(),
+      url: getSkillWebUrl(skillName),
     }
   }
 
@@ -50,12 +51,12 @@ export async function loadSkill(skillName: string): Promise<SkillContent | null>
 
     console.log(`[SkillLoader] Loaded ${skillName} from GitHub`)
     return {
-      name: skillName,
-      content: githubContent,
-      source: 'github',
-      url: getSkillWebUrl(skillName),
       cached: false,
+      content: githubContent,
+      name: skillName,
+      source: 'github',
       timestamp: Date.now(),
+      url: getSkillWebUrl(skillName),
     }
   }
 
@@ -64,10 +65,10 @@ export async function loadSkill(skillName: string): Promise<SkillContent | null>
   if (localContent && isValidSkillContent(localContent)) {
     console.log(`[SkillLoader] Loaded ${skillName} from local fallback`)
     return {
-      name: skillName,
-      content: localContent,
-      source: 'local',
       cached: false,
+      content: localContent,
+      name: skillName,
+      source: 'local',
       timestamp: Date.now(),
     }
   }
@@ -79,7 +80,7 @@ export async function loadSkill(skillName: string): Promise<SkillContent | null>
 /**
  * Try to load skill from local directories (backward compatibility)
  */
-async function tryLoadLocalSkill(skillName: string): Promise<string | null> {
+async function tryLoadLocalSkill(skillName: string): Promise<null | string> {
   const searchPaths = [
     path.join(process.cwd(), '.agents', 'skills', skillName, 'SKILL.md'),
     path.join(process.cwd(), 'skills', skillName, 'SKILL.md'),
@@ -89,7 +90,7 @@ async function tryLoadLocalSkill(skillName: string): Promise<string | null> {
 
   for (const searchPath of searchPaths) {
     try {
-      const content = await fs.readFile(searchPath, 'utf-8')
+      const content = await fs.readFile(searchPath, 'utf8')
       if (content && isValidSkillContent(content)) {
         return content
       }
@@ -122,14 +123,14 @@ export async function loadSkills(skillNames: string[]): Promise<Record<string, S
  * Parse skill metadata from markdown content
  */
 export function parseSkillMetadata(content: string): {
-  name: string | null
-  description: string | null
+  description: null | string
+  name: null | string
   phases: string[]
   tools: string[]
 } {
   const metadata: any = {
-    name: null,
     description: null,
+    name: null,
     phases: [],
     tools: [],
   }
@@ -148,6 +149,7 @@ export function parseSkillMetadata(content: string): {
       foundHeading = true
       continue
     }
+
     if (foundHeading && line.trim()) {
       metadata.description = line.trim()
       break
@@ -166,7 +168,7 @@ export function parseSkillMetadata(content: string): {
   const toolMatches = content.matchAll(/`dhti_[^`]+`/g)
   for (const match of toolMatches) {
     if (match[0]) {
-      metadata.tools.push(match[0].replace(/`/g, ''))
+      metadata.tools.push(match[0].replaceAll('`', ''))
     }
   }
 
@@ -188,12 +190,12 @@ export async function refreshSkill(skillName: string): Promise<SkillContent | nu
     await skillCache.set(skillName, githubContent)
 
     return {
-      name: skillName,
-      content: githubContent,
-      source: 'github',
-      url: getSkillWebUrl(skillName),
       cached: false,
+      content: githubContent,
+      name: skillName,
+      source: 'github',
       timestamp: Date.now(),
+      url: getSkillWebUrl(skillName),
     }
   }
 

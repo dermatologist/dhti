@@ -9,8 +9,10 @@
     ],
     "scripts": {
         "build": "tsc",
-        "test": "node --test test/**/*.test.js",
-        "test:watch": "node --test --watch test/**/*.test.js",
+        "test": "npm run build && node --test test/**/*.test.js test/**/*.test.ts",
+        "test:watch": "node --test --watch test/**/*.test.js test/**/*.test.ts",
+        "lint": "eslint src/**/*.ts test/**/*.ts",
+        "lint:fix": "eslint src/**/*.ts test/**/*.ts --fix",
         "clean": "rm -rf lib",
         "prepublishOnly": "npm run clean && npm run build"
     },
