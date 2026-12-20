@@ -1181,25 +1181,17 @@ function registerSkillTools(ctx: Context) {
     }),
   )
 
-  // Tool 8: Wait for workflow completion
+  // Tool 8: Check workflow status
   ctx.tools.register(
     defineTool({
       name: 'dhti_wait_for_workflow',
       description:
-        'Check workflow status and provide guidance. Note: DHTI skill workflows are guidance-based and require manual execution of each phase. This tool checks the current status and provides next steps.',
+        'Check workflow status and provide guidance. DHTI skill workflows are guidance-based and require manual execution of each phase. This tool returns the current status immediately.',
       parameters: {
         workflowId: {
           type: 'string',
           description: 'The workflow ID returned by dhti_execute_skill',
           required: true,
-        },
-        timeout: {
-          type: 'integer',
-          description: 'Maximum time to wait in milliseconds (deprecated - workflows require manual execution)',
-        },
-        pollInterval: {
-          type: 'integer',
-          description: 'Time between status checks in milliseconds (deprecated - workflows require manual execution)',
         },
       },
       output: {
