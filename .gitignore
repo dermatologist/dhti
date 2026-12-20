@@ -19,6 +19,7 @@ tsconfig.tsbuildinfo
 package-lock.json
 playwright-report
 test-results
+.dhti-cache
 # Ignore packages except dsh-dhti
 packages/*/
 !packages/dsh-dhti/

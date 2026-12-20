@@ -3,7 +3,6 @@
  * All values can be overridden via environment variables
  */
 
-import os from 'node:os'
 import path from 'node:path'
 
 export const GITHUB_REPO = process.env.DHTI_GITHUB_REPO || 'dermatologist/dhti'
@@ -13,11 +12,14 @@ export const GITHUB_RAW_BASE_URL = 'https://raw.githubusercontent.com'
 
 /**
  * Cache directory configuration
- * Skills are cached in ~/.dhti-cache/skills/
+ * Skills are cached in workspace/.dhti-cache/skills/ (workspace-relative)
+ * All file operations must occur within the session workspace directory
  */
 export function getCacheDirectory(): string {
-  const cacheDir = process.env.DHTI_CACHE_DIR || path.join(os.homedir(), '.dhti-cache', 'skills')
-  return cacheDir
+  // Use workspace-relative path: .dhti-cache/skills
+  // This ensures all files stay within the session workspace directory
+  const workspaceCacheDir = process.env.DHTI_CACHE_DIR || path.join(process.cwd(), '.dhti-cache', 'skills')
+  return workspaceCacheDir
 }
 
 /**

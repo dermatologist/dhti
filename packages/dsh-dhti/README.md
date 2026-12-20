@@ -367,14 +367,14 @@ The plugin supports the following environment variables:
 - `DHTI_GITHUB_REPO` - GitHub repository (default: `dermatologist/dhti`)
 - `DHTI_GITHUB_BRANCH` - GitHub branch to fetch skills from (default: `develop`)
 - `DHTI_SKIP_GITHUB_SKILLS` - Skip GitHub skill fetching (set to `true` for offline mode)
-- `DHTI_CACHE_DIR` - Custom cache directory (default: `~/.dhti-cache/skills/`)
+- `DHTI_CACHE_DIR` - Custom cache directory (default: `./.dhti-cache/skills/` in workspace)
 
 ### Cache Management
 
 Skills are cached automatically:
 
 - **In-memory cache** — Fast access during plugin session
-- **File-based cache** — Persistent across restarts in `~/.dhti-cache/skills/`
+- **File-based cache** — Persistent in workspace at `./.dhti-cache/skills/`
 - **TTL** — 24 hours before cache expires
 - **Manual refresh** — Use `dhti_refresh_skills` to update
 
