@@ -13,7 +13,13 @@ export async function runDhtiCli(
   // Build command arguments
   const args = [command, operation]
 
-  // Add flags
+  // Add default flags for all commands
+  // -w: Set workdir to ./dhti (relative to current workspace)
+  // -f: Set compose file to ./dhti/docker-compose.yml
+  args.push('--w', './dhti')
+  args.push('--f', './dhti/docker-compose.yml')
+
+  // Add provided flags
   for (const [key, value] of Object.entries(flags)) {
     if (Array.isArray(value)) {
       // Handle array values (e.g., module: ['langserve', 'openmrs'])
