@@ -256,29 +256,28 @@ dhti_get_workflow_status({
 ### Wait for Workflow Completion
 
 ```javascript
-// Wait for workflow to complete (with timeout)
+// Check workflow status (workflows are guidance-based)
 dhti_wait_for_workflow({
   workflowId: 'workflow-1703097600000-abc123',
-  timeout: 300000, // 5 minutes
-  pollInterval: 5000, // Check every 5 seconds
 })
 
-// Returns when complete:
+// Returns:
 // {
 //   success: true,
 //   workflowId: 'workflow-1703097600000-abc123',
 //   skillName: 'elixir-generator',
-//   status: 'completed',
-//   progress: 100,
+//   status: 'pending',
+//   progress: 0,
 //   steps: [
-//     { name: 'Preflight', status: 'completed' },
-//     { name: 'Environment', status: 'completed' },
-//     { name: 'Planning', status: 'completed' },
-//     { name: 'Implementation', status: 'completed' }
+//     { name: 'Preflight', status: 'pending' },
+//     { name: 'Environment', status: 'pending' },
+//     { name: 'Planning', status: 'pending' }
 //   ],
-//   timedOut: false
+//   message: 'DHTI skill workflows are guidance-based. Execute each phase manually...'
 // }
 ```
+
+**Note:** DHTI workflows are **guidance-based**, not auto-executing. Each phase must be executed manually using the appropriate `dhti_*` tools. See skill documentation for phase-by-phase guidance.
 
 ### List All Workflows
 
@@ -300,7 +299,7 @@ dhti_list_workflows({})
 ### Complete Workflow Execution Pattern
 
 ```javascript
-// 1. Start the workflow
+// 1. Start the workflow (creates workflow tracking)
 const startResult = dhti_execute_skill({
   skillName: 'start-dhti',
   context: {
@@ -308,21 +307,24 @@ const startResult = dhti_execute_skill({
   },
 })
 
-// 2. Extract the workflow ID
-const workflowId = startResult.workflowId
-
-// 3. Wait for completion (recommended)
-const finalResult = dhti_wait_for_workflow({
-  workflowId: workflowId,
-  timeout: 600000, // 10 minutes for complex workflows
+// 2. Check workflow status and get guidance
+const status = dhti_get_workflow_status({
+  workflowId: startResult.workflowId,
 })
 
-// OR: Monitor manually
-// const status = dhti_get_workflow_status({ workflowId })
-// if (status.status === 'completed') {
-//   // Workflow done
-// }
+// 3. Execute phases manually using appropriate tools
+// (See skill documentation for phase-by-phase guidance)
+// Example for start-dhti:
+// - Use dhti_compose_add to add modules
+// - Use dhti_compose_up to start services
+
+// 4. Monitor progress
+const updatedStatus = dhti_get_workflow_status({
+  workflowId: startResult.workflowId,
+})
 ```
+
+**Important:** DHTI workflows are **guidance-based**. The workflow tracks phases, but you must execute each phase manually using the appropriate `dhti_*` tools. Read the skill documentation for detailed phase-by-phase instructions.
 
 ### Refresh Skills
 
