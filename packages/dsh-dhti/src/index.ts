@@ -1058,4 +1058,246 @@ function registerSkillTools(ctx: Context) {
       },
     }),
   )
+
+  // Tool 6: Get workflow status
+  ctx.tools.register(
+    defineTool({
+      name: 'dhti_get_workflow_status',
+      description:
+        'Get the current status of a workflow by workflow ID. Use this to monitor progress after starting a workflow with dhti_execute_skill.',
+      parameters: {
+        workflowId: {
+          type: 'string',
+          description: 'The workflow ID returned by dhti_execute_skill',
+          required: true,
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          properties: {
+            success: {type: 'boolean', required: true},
+            workflowId: {type: 'string', required: true},
+            skillName: {type: 'string', required: true},
+            status: {type: 'string', required: true},
+            progress: {type: 'integer', required: true},
+            steps: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  name: {type: 'string', required: true},
+                  status: {type: 'string', required: true},
+                },
+                additionalProperties: false,
+              },
+            },
+          },
+          additionalProperties: false,
+        },
+        render: (_args, value: any) => {
+          const stepList = value.steps?.map((s: any) => `- ${s.name}: ${s.status}`).join('\n')
+          return [
+            {
+              type: 'text',
+              text: `Workflow: ${value.workflowId}\nSkill: ${value.skillName}\nStatus: ${value.status}\nProgress: ${value.progress}%\n\nSteps:\n${stepList}`,
+            },
+          ]
+        },
+      },
+      async execute(args: any) {
+        try {
+          const summary = workflowStateManager.getSummary(args.workflowId)
+          return {
+            success: true,
+            workflowId: summary.workflowId,
+            skillName: summary.skillName,
+            status: summary.status,
+            progress: summary.progress,
+            steps: summary.steps,
+          }
+        } catch (error: any) {
+          return {
+            success: false,
+            workflowId: args.workflowId,
+            skillName: 'unknown',
+            status: 'not-found',
+            progress: 0,
+            steps: [],
+          }
+        }
+      },
+    }),
+  )
+
+  // Tool 7: List all workflows
+  ctx.tools.register(
+    defineTool({
+      name: 'dhti_list_workflows',
+      description: 'List all active workflows. Use this to see all running or completed workflows and their progress.',
+      parameters: {},
+      output: {
+        schema: {
+          type: 'object',
+          properties: {
+            success: {type: 'boolean', required: true},
+            workflows: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  workflowId: {type: 'string', required: true},
+                  skillName: {type: 'string', required: true},
+                  progress: {type: 'integer', required: true},
+                },
+                additionalProperties: false,
+              },
+            },
+            count: {type: 'integer'},
+          },
+          additionalProperties: false,
+        },
+        render: (_args, value: any) => {
+          const workflowList =
+            value.workflows?.map((w: any) => `- ${w.workflowId} (${w.skillName}): ${w.progress}%`).join('\n') ||
+            'No active workflows'
+
+          return [
+            {
+              type: 'text',
+              text: value.success ? `Found ${value.count} workflows:\n\n${workflowList}` : 'No workflows found',
+            },
+          ]
+        },
+      },
+      async execute(args: any) {
+        const workflows = workflowStateManager.listWorkflows()
+        return {
+          success: true,
+          workflows,
+          count: workflows.length,
+        }
+      },
+    }),
+  )
+
+  // Tool 8: Wait for workflow completion
+  ctx.tools.register(
+    defineTool({
+      name: 'dhti_wait_for_workflow',
+      description:
+        'Wait for a workflow to complete and return the final result. Polls the workflow status until completion, failure, or timeout. Use this instead of manually checking status repeatedly.',
+      parameters: {
+        workflowId: {
+          type: 'string',
+          description: 'The workflow ID returned by dhti_execute_skill',
+          required: true,
+        },
+        timeout: {
+          type: 'integer',
+          description: 'Maximum time to wait in milliseconds (default: 300000 = 5 minutes)',
+        },
+        pollInterval: {
+          type: 'integer',
+          description: 'Time between status checks in milliseconds (default: 5000 = 5 seconds)',
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          properties: {
+            success: {type: 'boolean', required: true},
+            workflowId: {type: 'string', required: true},
+            skillName: {type: 'string', required: true},
+            status: {type: 'string', required: true},
+            progress: {type: 'integer', required: true},
+            steps: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  name: {type: 'string', required: true},
+                  status: {type: 'string', required: true},
+                },
+                additionalProperties: false,
+              },
+            },
+            timedOut: {type: 'boolean'},
+          },
+          additionalProperties: false,
+        },
+        render: (_args, value: any) => {
+          const stepList = value.steps?.map((s: any) => `- ${s.name}: ${s.status}`).join('\n')
+          const timeoutNote = value.timedOut ? '\n⚠️ Timed out waiting for completion' : ''
+          return [
+            {
+              type: 'text',
+              text: `Workflow: ${value.workflowId}\nSkill: ${value.skillName}\nFinal Status: ${value.status}\nProgress: ${value.progress}%${timeoutNote}\n\nSteps:\n${stepList}`,
+            },
+          ]
+        },
+      },
+      async execute(args: any) {
+        const timeout = args.timeout || 300000 // 5 minutes default
+        const pollInterval = args.pollInterval || 5000 // 5 seconds default
+        const startTime = Date.now()
+
+        while (Date.now() - startTime < timeout) {
+          try {
+            const summary = workflowStateManager.getSummary(args.workflowId)
+
+            // Check if workflow is complete or failed
+            if (summary.status === 'completed' || summary.status === 'failed') {
+              return {
+                success: summary.status === 'completed',
+                workflowId: summary.workflowId,
+                skillName: summary.skillName,
+                status: summary.status,
+                progress: summary.progress,
+                steps: summary.steps,
+                timedOut: false,
+              }
+            }
+
+            // Wait before next poll
+            await new Promise((resolve) => setTimeout(resolve, pollInterval))
+          } catch (error: any) {
+            return {
+              success: false,
+              workflowId: args.workflowId,
+              skillName: 'unknown',
+              status: 'not-found',
+              progress: 0,
+              steps: [],
+              timedOut: false,
+            }
+          }
+        }
+
+        // Timeout reached - return current status
+        try {
+          const summary = workflowStateManager.getSummary(args.workflowId)
+          return {
+            success: false,
+            workflowId: summary.workflowId,
+            skillName: summary.skillName,
+            status: summary.status,
+            progress: summary.progress,
+            steps: summary.steps,
+            timedOut: true,
+          }
+        } catch (error: any) {
+          return {
+            success: false,
+            workflowId: args.workflowId,
+            skillName: 'unknown',
+            status: 'not-found',
+            progress: 0,
+            steps: [],
+            timedOut: true,
+          }
+        }
+      },
+    }),
+  )
 }

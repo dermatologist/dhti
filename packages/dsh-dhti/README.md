@@ -41,7 +41,10 @@ The plugin now fetches DHTI skills directly from GitHub at runtime, making it fu
 
 - `dhti_get_skill_documentation` — Get full skill documentation with metadata
 - `dhti_refresh_skills` — Force refresh skill cache from GitHub
-- `dhti_execute_skill` — Execute multi-step skill workflows
+- `dhti_execute_skill` — Start multi-step skill workflows (async)
+- `dhti_get_workflow_status` — Check status of a running workflow
+- `dhti_list_workflows` — List all active workflows
+- `dhti_wait_for_workflow` — Wait for workflow completion with timeout
 - `dhti_validate_skill_prerequisites` — Check environment before skill execution
 - `dhti_list_skills` — Enhanced to show GitHub skills with cache status
 
@@ -223,6 +226,101 @@ dhti_execute_skill({
 //   phase: 'scaffolding',
 //   status: 'in-progress',
 //   progress: 0
+// }
+```
+
+### Monitor Workflow Progress
+
+```javascript
+// Get current status of a workflow
+dhti_get_workflow_status({
+  workflowId: 'workflow-1703097600000-abc123',
+})
+
+// Returns:
+// {
+//   success: true,
+//   workflowId: 'workflow-1703097600000-abc123',
+//   skillName: 'elixir-generator',
+//   status: 'in-progress',
+//   progress: 40,
+//   steps: [
+//     { name: 'Preflight', status: 'completed' },
+//     { name: 'Environment', status: 'completed' },
+//     { name: 'Planning', status: 'in-progress' },
+//     { name: 'Implementation', status: 'pending' }
+//   ]
+// }
+```
+
+### Wait for Workflow Completion
+
+```javascript
+// Wait for workflow to complete (with timeout)
+dhti_wait_for_workflow({
+  workflowId: 'workflow-1703097600000-abc123',
+  timeout: 300000, // 5 minutes
+  pollInterval: 5000, // Check every 5 seconds
+})
+
+// Returns when complete:
+// {
+//   success: true,
+//   workflowId: 'workflow-1703097600000-abc123',
+//   skillName: 'elixir-generator',
+//   status: 'completed',
+//   progress: 100,
+//   steps: [
+//     { name: 'Preflight', status: 'completed' },
+//     { name: 'Environment', status: 'completed' },
+//     { name: 'Planning', status: 'completed' },
+//     { name: 'Implementation', status: 'completed' }
+//   ],
+//   timedOut: false
+// }
+```
+
+### List All Workflows
+
+```javascript
+// List all active workflows
+dhti_list_workflows({})
+
+// Returns:
+// {
+//   success: true,
+//   workflows: [
+//     { workflowId: 'workflow-1703097600000-abc123', skillName: 'elixir-generator', progress: 100 },
+//     { workflowId: 'workflow-1703097700000-def456', skillName: 'conch-generator', progress: 60 }
+//   ],
+//   count: 2
+// }
+```
+
+### Complete Workflow Execution Pattern
+
+```javascript
+// 1. Start the workflow
+const startResult = dhti_execute_skill({
+  skillName: 'start-dhti',
+  context: {
+    modules: ['openmrs', 'langserve'],
+  },
+})
+
+// 2. Extract the workflow ID
+const workflowId = startResult.workflowId
+
+// 3. Wait for completion (recommended)
+const finalResult = dhti_wait_for_workflow({
+  workflowId: workflowId,
+  timeout: 600000, // 10 minutes for complex workflows
+})
+
+// OR: Monitor manually
+// const status = dhti_get_workflow_status({ workflowId })
+// if (status.status === 'completed') {
+//   // Workflow done
 // }
 ```
 
