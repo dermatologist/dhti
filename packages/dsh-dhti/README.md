@@ -44,7 +44,7 @@ The plugin now fetches DHTI skills directly from GitHub at runtime, making it fu
 - `dhti_execute_skill` — Start multi-step skill workflows (async)
 - `dhti_get_workflow_status` — Check status of a running workflow
 - `dhti_list_workflows` — List all active workflows
-- `dhti_wait_for_workflow` — Wait for workflow completion with timeout
+- `dhti_wait_for_workflow` — Get current workflow status and progress
 - `dhti_validate_skill_prerequisites` — Check environment before skill execution
 - `dhti_list_skills` — Enhanced to show GitHub skills with cache status
 
@@ -253,10 +253,10 @@ dhti_get_workflow_status({
 // }
 ```
 
-### Wait for Workflow Completion
+### Get Workflow Status
 
 ```javascript
-// Check workflow status (workflows are guidance-based)
+// Check workflow status
 dhti_wait_for_workflow({
   workflowId: 'workflow-1703097600000-abc123',
 })
@@ -272,8 +272,7 @@ dhti_wait_for_workflow({
 //     { name: 'Preflight', status: 'pending' },
 //     { name: 'Environment', status: 'pending' },
 //     { name: 'Planning', status: 'pending' }
-//   ],
-//   message: 'DHTI skill workflows are guidance-based. Execute each phase manually...'
+//   ]
 // }
 ```
 

@@ -1374,7 +1374,7 @@ function registerSkillTools(ctx: Context) {
     defineTool({
       name: 'dhti_wait_for_workflow',
       description:
-        'Check workflow status and provide guidance. DHTI skill workflows are guidance-based and require manual execution of each phase. This tool returns the current status immediately.',
+        'Get the current status of a DHTI skill workflow. Returns workflow progress, step status, and execution details immediately.',
       parameters: {
         workflowId: {
           type: 'string',
@@ -1427,8 +1427,6 @@ function registerSkillTools(ctx: Context) {
             status: summary.status,
             progress: summary.progress,
             steps: summary.steps,
-            message:
-              'DHTI skill workflows are guidance-based. Execute each phase manually using the appropriate dhti_* tools. See skill documentation for phase-by-phase guidance.',
           }
         } catch (error: any) {
           return {
