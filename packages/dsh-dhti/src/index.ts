@@ -4,6 +4,7 @@ import {runCommand, type CommandOptions} from './utils/command-runner.js'
 import {loadSkill, loadSkills, refreshSkill, parseSkillMetadata} from './utils/skill-loader.js'
 import {skillCache} from './utils/skill-cache.js'
 import {workflowStateManager} from './utils/workflow-state.js'
+import {getNpmEnvironment} from './utils/npm-sandbox.js'
 
 export const name = 'dsh-dhti'
 export const inject = ['tools']
@@ -87,7 +88,11 @@ function registerElixirTools(ctx: Context) {
         const argsArray = ['dhti-cli', 'elixir', 'init', '-f', './dhti/docker-compose.yml', '--name', args.name]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
 
         // Only include path in response if successful
         if (result.success) {
@@ -149,7 +154,11 @@ function registerElixirTools(ctx: Context) {
         if (args.subdirectory && args.subdirectory !== 'none') argsArray.push('--subdirectory', args.subdirectory)
         if (args.workdir) argsArray.push('--workdir', args.workdir)
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
@@ -190,7 +199,11 @@ function registerElixirTools(ctx: Context) {
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
         if (args.workdir) argsArray.push('--workdir', args.workdir)
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
@@ -244,7 +257,11 @@ function registerConchTools(ctx: Context) {
         if (args.branch) argsArray.push('--branch', args.branch)
         if (args.workdir) argsArray.push('--workdir', args.workdir)
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
@@ -282,7 +299,11 @@ function registerConchTools(ctx: Context) {
         const argsArray = ['dhti-cli', 'conch', 'init', '-f', './dhti/docker-compose.yml', '--name', args.name]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
@@ -323,7 +344,11 @@ function registerConchTools(ctx: Context) {
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.sources) argsArray.push('--sources', args.sources)
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
@@ -394,7 +419,11 @@ function registerEnvironmentTools(ctx: Context) {
           argsArray.push('-m', module)
         }
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
@@ -432,7 +461,11 @@ function registerEnvironmentTools(ctx: Context) {
         const argsArray = ['dhti-cli', 'docker', 'up', '-f', './dhti/docker-compose.yml']
         if (args.composeFile) argsArray.push('--file', args.composeFile)
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
@@ -471,7 +504,11 @@ function registerEnvironmentTools(ctx: Context) {
         if (args.composeFile) argsArray.push('--file', args.composeFile)
         if (args.removeVolumes) argsArray.push('--volumes')
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
@@ -524,7 +561,11 @@ function registerEnvironmentTools(ctx: Context) {
         ]
         if (args.tag) argsArray.push('--tag', args.tag)
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
@@ -581,7 +622,11 @@ function registerDataTools(ctx: Context) {
         if (args.seed) argsArray.push('--seed', args.seed.toString())
         if (args.outputDir) argsArray.push('--output', args.outputDir)
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
@@ -624,7 +669,11 @@ function registerDataTools(ctx: Context) {
         const argsArray = ['dhti-cli', 'synthea', 'upload', '-f', './dhti/docker-compose.yml', '--path', args.dataPath]
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
@@ -664,7 +713,11 @@ function registerDataTools(ctx: Context) {
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
         if (args.clearExisting) argsArray.push('--clear')
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
@@ -712,7 +765,11 @@ function registerUtilityTools(ctx: Context) {
         ]
         if (args.container) argsArray.push('--container', args.container)
 
-        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {
+          cwd: workdir,
+          env: getNpmEnvironment(workdir),
+          ensureCwdExists: true,
+        })
         return {
           success: result.success,
           message: result.success
