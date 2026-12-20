@@ -85,11 +85,21 @@ function registerElixirTools(ctx: Context) {
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
         const result = await runDhtiCli('elixir', 'init', {name: args.name, workdir}, {cwd: workdir})
-        return {
-          success: result.success,
-          message: result.message,
-          path: result.success ? workdir : undefined,
+
+        // Only include path in response if successful
+        if (result.success) {
+          return {
+            success: result.success,
+            message: result.message,
+            path: workdir,
+          }
         }
+
+        // Omit path on failure
+        return {
+          success: false,
+          message: result.message,
+        } as any
       },
     }),
   )
@@ -737,23 +747,43 @@ function registerSkillTools(ctx: Context) {
         const skill = await loadSkill(args.skillName)
 
         if (!skill) {
+          // Return only required properties when skill not found
           return {
             success: false,
             skillName: args.skillName,
-            message: `Skill '${args.skillName}' not found`,
-          }
+          } as any
         }
 
         const metadata = parseSkillMetadata(skill.content)
 
-        return {
+        // Filter out null values from metadata to match schema
+        const cleanMetadata: any = {
+          phases: metadata.phases || [],
+          tools: metadata.tools || [],
+        }
+
+        if (metadata.name !== null && metadata.name !== undefined) {
+          cleanMetadata.name = metadata.name
+        }
+        if (metadata.description !== null && metadata.description !== undefined) {
+          cleanMetadata.description = metadata.description
+        }
+
+        // Build response object conditionally
+        const response: any = {
           success: true,
           skillName: skill.name,
           content: skill.content,
           source: skill.source,
-          url: skill.url,
-          metadata,
+          metadata: cleanMetadata,
         }
+
+        // Only include url if it exists
+        if (skill.url) {
+          response.url = skill.url
+        }
+
+        return response as any
       },
     }),
   )
@@ -856,11 +886,12 @@ function registerSkillTools(ctx: Context) {
         // Load the skill first
         const skill = await loadSkill(args.skillName)
         if (!skill) {
+          // Return only required properties when skill not found
           return {
             success: false,
             skillName: args.skillName,
             status: `Skill '${args.skillName}' not found`,
-          }
+          } as any
         }
 
         // Parse metadata to get phases

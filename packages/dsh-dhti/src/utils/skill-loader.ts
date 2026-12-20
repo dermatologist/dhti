@@ -122,12 +122,14 @@ export async function loadSkills(skillNames: string[]): Promise<Record<string, S
  * Parse skill metadata from markdown content
  */
 export function parseSkillMetadata(content: string): {
-  name?: string
-  description?: string
-  phases?: string[]
-  tools?: string[]
+  name: string | null
+  description: string | null
+  phases: string[]
+  tools: string[]
 } {
   const metadata: any = {
+    name: null,
+    description: null,
     phases: [],
     tools: [],
   }
