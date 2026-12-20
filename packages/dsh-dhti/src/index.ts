@@ -1,6 +1,6 @@
 import type {Context} from '@deepseek-ai/cordis'
 import {defineTool} from '@deepseek-ai/dsh-tools'
-import {runDhtiCli} from './utils/dhti-cli-wrapper.js'
+import {runCommand, type CommandOptions} from './utils/command-runner.js'
 import {loadSkill, loadSkills, refreshSkill, parseSkillMetadata} from './utils/skill-loader.js'
 import {skillCache} from './utils/skill-cache.js'
 import {workflowStateManager} from './utils/workflow-state.js'
@@ -84,13 +84,16 @@ function registerElixirTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const result = await runDhtiCli('elixir', 'init', {name: args.name, workdir}, {cwd: workdir})
+        const argsArray = ['dhti-cli', 'elixir', 'init', '-f', './dhti/docker-compose.yml', '--name', args.name]
+        if (args.workdir) argsArray.push('--workdir', args.workdir)
+
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
 
         // Only include path in response if successful
         if (result.success) {
           return {
-            success: result.success,
-            message: result.message,
+            success: true,
+            message: result.output?.trim() || 'Elixir created successfully',
             path: workdir,
           }
         }
@@ -98,7 +101,7 @@ function registerElixirTools(ctx: Context) {
         // Omit path on failure
         return {
           success: false,
-          message: result.message,
+          message: result.error || 'Command failed',
         } as any
       },
     }),
@@ -131,14 +134,28 @@ function registerElixirTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const flags: Record<string, string> = {name: args.name}
-        if (args.source) flags.git = args.source
-        if (args.branch) flags.branch = args.branch
-        if (args.subdirectory && args.subdirectory !== 'none') flags.subdirectory = args.subdirectory
-        if (args.workdir) flags.workdir = args.workdir
+        const argsArray = [
+          'dhti-cli',
+          'elixir',
+          'install',
+          '-f',
+          './dhti/docker-compose.yml',
+          '--name',
+          args.name,
+          '--git',
+          args.source,
+        ]
+        if (args.branch) argsArray.push('--branch', args.branch)
+        if (args.subdirectory && args.subdirectory !== 'none') argsArray.push('--subdirectory', args.subdirectory)
+        if (args.workdir) argsArray.push('--workdir', args.workdir)
 
-        const result = await runDhtiCli('elixir', 'install', flags, {cwd: workdir})
-        return {success: result.success, message: result.message}
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        return {
+          success: result.success,
+          message: result.success
+            ? result.output?.trim() || 'Elixir installed successfully'
+            : result.error || 'Command failed',
+        }
       },
     }),
   )
@@ -169,14 +186,16 @@ function registerElixirTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const flags: Record<string, string> = {name: args.name}
-        if (args.fhirEndpoint) flags.fhir = args.fhirEndpoint
-        if (args.workdir) flags.workdir = args.workdir
+        const argsArray = ['dhti-cli', 'elixir', 'start', '-f', './dhti/docker-compose.yml', '--name', args.name]
+        if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
+        if (args.workdir) argsArray.push('--workdir', args.workdir)
 
-        const result = await runDhtiCli('elixir', 'start', flags, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
         return {
           success: result.success,
-          message: result.message,
+          message: result.success
+            ? result.output?.trim() || 'Elixir started successfully'
+            : result.error || 'Command failed',
           url: args.fhirEndpoint || 'https://hapi.fhir.org/baseR4',
         }
       },
@@ -211,13 +230,27 @@ function registerConchTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const flags: Record<string, string> = {name: args.name}
-        if (args.source) flags.git = args.source
-        if (args.branch) flags.branch = args.branch
-        if (args.workdir) flags.workdir = args.workdir
+        const argsArray = [
+          'dhti-cli',
+          'conch',
+          'install',
+          '-f',
+          './dhti/docker-compose.yml',
+          '--name',
+          args.name,
+          '--git',
+          args.source,
+        ]
+        if (args.branch) argsArray.push('--branch', args.branch)
+        if (args.workdir) argsArray.push('--workdir', args.workdir)
 
-        const result = await runDhtiCli('conch', 'install', flags, {cwd: workdir})
-        return {success: result.success, message: result.message}
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        return {
+          success: result.success,
+          message: result.success
+            ? result.output?.trim() || 'Conch installed successfully'
+            : result.error || 'Command failed',
+        }
       },
     }),
   )
@@ -246,8 +279,16 @@ function registerConchTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const result = await runDhtiCli('conch', 'init', {name: args.name, workdir}, {cwd: workdir})
-        return {success: result.success, message: result.message}
+        const argsArray = ['dhti-cli', 'conch', 'init', '-f', './dhti/docker-compose.yml', '--name', args.name]
+        if (args.workdir) argsArray.push('--workdir', args.workdir)
+
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        return {
+          success: result.success,
+          message: result.success
+            ? result.output?.trim() || 'Conch initialized successfully'
+            : result.error || 'Command failed',
+        }
       },
     }),
   )
@@ -278,14 +319,16 @@ function registerConchTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const flags: Record<string, string> = {name: args.name}
-        if (args.workdir) flags.workdir = args.workdir
-        if (args.sources) flags.sources = args.sources
+        const argsArray = ['dhti-cli', 'conch', 'start', '-f', './dhti/docker-compose.yml', '--name', args.name]
+        if (args.workdir) argsArray.push('--workdir', args.workdir)
+        if (args.sources) argsArray.push('--sources', args.sources)
 
-        const result = await runDhtiCli('conch', 'start', flags, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
         return {
           success: result.success,
-          message: result.message,
+          message: result.success
+            ? result.output?.trim() || 'Conch started successfully'
+            : result.error || 'Command failed',
           url: 'http://localhost:8080/openmrs',
         }
       },
@@ -345,10 +388,20 @@ function registerEnvironmentTools(ctx: Context) {
           return {success: false, message: 'No modules selected to add'}
         }
 
-        // dhti-cli compose add uses -m flag multiple times
-        // We need to pass the module array, which runDhtiCli will handle
-        const result = await runDhtiCli('compose', 'add', {module: enabledModules}, {cwd: workdir})
-        return {success: result.success, message: result.message, addedModules: enabledModules}
+        // Build args array with -m flag for each module
+        const argsArray = ['dhti-cli', 'compose', 'add', '-f', './dhti/docker-compose.yml']
+        for (const module of enabledModules) {
+          argsArray.push('-m', module)
+        }
+
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        return {
+          success: result.success,
+          message: result.success
+            ? result.output?.trim() || 'Modules added successfully'
+            : result.error || 'Command failed',
+          addedModules: enabledModules,
+        }
       },
     }),
   )
@@ -376,11 +429,16 @@ function registerEnvironmentTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const flags: Record<string, string> = {}
-        if (args.composeFile) flags.file = args.composeFile
+        const argsArray = ['dhti-cli', 'docker', 'up', '-f', './dhti/docker-compose.yml']
+        if (args.composeFile) argsArray.push('--file', args.composeFile)
 
-        const result = await runDhtiCli('docker', 'up', flags, {cwd: workdir})
-        return {success: result.success, message: result.message}
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        return {
+          success: result.success,
+          message: result.success
+            ? result.output?.trim() || 'Environment started successfully'
+            : result.error || 'Command failed',
+        }
       },
     }),
   )
@@ -409,12 +467,17 @@ function registerEnvironmentTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const flags: Record<string, string | boolean> = {}
-        if (args.composeFile) flags.file = args.composeFile
-        if (args.removeVolumes) flags.volumes = true
+        const argsArray = ['dhti-cli', 'docker', 'down', '-f', './dhti/docker-compose.yml']
+        if (args.composeFile) argsArray.push('--file', args.composeFile)
+        if (args.removeVolumes) argsArray.push('--volumes')
 
-        const result = await runDhtiCli('docker', 'down', flags, {cwd: workdir})
-        return {success: result.success, message: result.message}
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        return {
+          success: result.success,
+          message: result.success
+            ? result.output?.trim() || 'Environment stopped successfully'
+            : result.error || 'Command failed',
+        }
       },
     }),
   )
@@ -446,17 +509,27 @@ function registerEnvironmentTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const flags: Record<string, string> = {
-          path: args.path,
-          type: args.type,
-          name: args.name,
-        }
-        if (args.tag) flags.tag = args.tag
+        const argsArray = [
+          'dhti-cli',
+          'docker',
+          'build',
+          '-f',
+          './dhti/docker-compose.yml',
+          '--path',
+          args.path,
+          '--type',
+          args.type,
+          '--name',
+          args.name,
+        ]
+        if (args.tag) argsArray.push('--tag', args.tag)
 
-        const result = await runDhtiCli('docker', 'build', flags, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
         return {
           success: result.success,
-          message: result.message,
+          message: result.success
+            ? result.output?.trim() || 'Image built successfully'
+            : result.error || 'Command failed',
           imageId: `${args.name}:${args.tag || 'latest'}`,
         }
       },
@@ -495,15 +568,25 @@ function registerDataTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const flags: Record<string, string> = {population: args.population.toString()}
-        if (args.demographics) flags.demographics = args.demographics
-        if (args.seed) flags.seed = args.seed.toString()
-        if (args.outputDir) flags.output = args.outputDir
+        const argsArray = [
+          'dhti-cli',
+          'synthea',
+          'generate',
+          '-f',
+          './dhti/docker-compose.yml',
+          '--population',
+          args.population.toString(),
+        ]
+        if (args.demographics) argsArray.push('--demographics', args.demographics)
+        if (args.seed) argsArray.push('--seed', args.seed.toString())
+        if (args.outputDir) argsArray.push('--output', args.outputDir)
 
-        const result = await runDhtiCli('synthea', 'generate', flags, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
         return {
           success: result.success,
-          message: result.message,
+          message: result.success
+            ? result.output?.trim() || 'Synthea data generated successfully'
+            : result.error || 'Command failed',
           patientCount: args.population,
         }
       },
@@ -538,13 +621,15 @@ function registerDataTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const flags: Record<string, string> = {path: args.dataPath}
-        if (args.fhirEndpoint) flags.fhir = args.fhirEndpoint
+        const argsArray = ['dhti-cli', 'synthea', 'upload', '-f', './dhti/docker-compose.yml', '--path', args.dataPath]
+        if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
 
-        const result = await runDhtiCli('synthea', 'upload', flags, {cwd: workdir})
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
         return {
           success: result.success,
-          message: result.message,
+          message: result.success
+            ? result.output?.trim() || 'Synthea data uploaded successfully'
+            : result.error || 'Command failed',
           uploadedCount: result.success ? 1 : 0,
         }
       },
@@ -575,12 +660,17 @@ function registerDataTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const flags: Record<string, string | boolean> = {}
-        if (args.fhirEndpoint) flags.fhir = args.fhirEndpoint
-        if (args.clearExisting) flags.clear = true
+        const argsArray = ['dhti-cli', 'mimic', 'load', '-f', './dhti/docker-compose.yml']
+        if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
+        if (args.clearExisting) argsArray.push('--clear')
 
-        const result = await runDhtiCli('mimic', 'load', flags, {cwd: workdir})
-        return {success: result.success, message: result.message}
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        return {
+          success: result.success,
+          message: result.success
+            ? result.output?.trim() || 'MIMIC data loaded successfully'
+            : result.error || 'Command failed',
+        }
       },
     }),
   )
@@ -611,11 +701,24 @@ function registerUtilityTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const flags: Record<string, string> = {action: args.action}
-        if (args.container) flags.container = args.container
+        const argsArray = [
+          'dhti-cli',
+          'copilot',
+          'bootstrap',
+          '-f',
+          './dhti/docker-compose.yml',
+          '--action',
+          args.action,
+        ]
+        if (args.container) argsArray.push('--container', args.container)
 
-        const result = await runDhtiCli('copilot', 'bootstrap', flags, {cwd: workdir})
-        return {success: result.success, message: result.message}
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
+        return {
+          success: result.success,
+          message: result.success
+            ? result.output?.trim() || 'Bootstrap completed successfully'
+            : result.error || 'Command failed',
+        }
       },
     }),
   )
@@ -659,7 +762,8 @@ function registerUtilityTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const result = await runDhtiCli('docktor', 'check', {}, {cwd: workdir})
+        const argsArray = ['dhti-cli', 'docktor', 'check', '-f', './dhti/docker-compose.yml']
+        const result = await runCommand('npx', argsArray, {cwd: workdir})
 
         // Parse the output to extract check results
         const checks = []
@@ -675,7 +779,7 @@ function registerUtilityTools(ctx: Context) {
         return {
           success: result.success,
           checks,
-          summary: result.success ? 'All checks passed' : result.message,
+          summary: result.success ? 'All checks passed' : result.error || 'Command failed',
         }
       },
     }),
