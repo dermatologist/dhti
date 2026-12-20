@@ -20,7 +20,7 @@ npx skills add dermatologist/dhti --all
 `
 and try a prompt like 👇 in [Claude Desktop](https://claude.ai), [Google Antigravity](https://antigravity.google/), [VSCode Copilot](https://code.visualstudio.com/docs/copilot/overview), or a harness of your choice:
 
-> Use the DHTI skills to generate a glycemic-advisor elixir that summarizes a patient's latest lab results and medications, then start it and display it in the CDS-Hooks sandbox using https://hapi.fhir.org/baseR4 endpoint.
+> Use the DHTI skills to scaffold an environment. Then generate a glycemic-advisor elixir that summarizes a patient's latest lab results and medications, then start it and display it in the CDS-Hooks sandbox using https://hapi.fhir.org/baseR4 endpoint.
 
 ### Why?
 
