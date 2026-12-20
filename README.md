@@ -15,12 +15,10 @@
 
 ### 💡 Quick Start:
 
-`
-npx skills add dermatologist/dhti --all
-`
+`npx skills add dermatologist/dhti --all`
 and try a prompt like 👇 in [Claude Desktop](https://claude.ai), [Google Antigravity](https://antigravity.google/), [VSCode Copilot](https://code.visualstudio.com/docs/copilot/overview), or a harness of your choice:
 
-> Use the DHTI skills to generate a glycemic-advisor elixir that summarizes a patient's latest lab results and medications, then start it and display it in the CDS-Hooks sandbox using https://hapi.fhir.org/baseR4 endpoint.
+> Use the DHTI skills to scaffold an environment. Then generate a glycemic-advisor elixir that summarizes a patient's latest lab results and medications, then start it and display it in the CDS-Hooks sandbox using https://hapi.fhir.org/baseR4 endpoint.
 
 ### Why?
 
@@ -205,6 +203,7 @@ You will see the new **patient context aware chatbot** in the patient summary pa
 
 ## ✨ Advanced Features
 
+- **DSH Plugin Integration**: DHTI now includes a [DeepSeek Harness (DSH) plugin](https://github.com/dermatologist/dhti/tree/develop/packages/dsh-dhti) that provides AI agents with 20+ tools for orchestrating DHTI workflows. Install it directly from GitHub using `dsh plugin add https://github.com/dermatologist/dhti/tree/develop/packages/dsh-dhti`. The plugin fetches DHTI skills (conch-generator, elixir-generator, start-dhti) from GitHub at runtime, enabling agents to execute guided workflows for creating elixirs, conches, and managing Docker environments. See the [plugin documentation](https://github.com/dermatologist/dhti/tree/develop/packages/dsh-dhti#readme) for usage examples.
 - **start-dhti skill**: New AI agent skill that orchestrates complete DHTI application development - from generating elixirs and conches to starting a fully functional DHTI server.
 - **MCPX integration**: DHTI now includes an [MCP integrator](https://docs.lunar.dev/mcpx/) that allows other MCP servers to be "installed" and exposed seamlessly to DHTI through the MCPX gateway.
 - **DOCKTOR module**: A new module, [DOCKTOR](/notes/DOCKTOR.md), supports traditional machine‑learning models packaged as Docker containers. These can be used as MCP tools to deploy inference pipelines as agent‑invokable tools (in beta). Open source DHTI models on Hugging Face: [CDS Embedding Model with Genomic Tokenizer](https://huggingface.co/beapen/genomic-cds-embedding-dim128-v1) | More coming soon!

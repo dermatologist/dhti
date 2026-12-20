@@ -411,6 +411,19 @@ dhti-cli conch start -w workspace -n esm-dhti-<<name>>
 - **"Package not loading"**: Make sure you're using `--sources` for monorepos.
 - **"esm-starter-app not found"**: The template repository may have changed. Check the GitHub repo.
 
+### Installing and Starting with DHTI Infrastructure
+
+**For full DHTI environment setup:**
+
+If you want to install and start your conch as part of a complete DHTI environment (with Docker Compose orchestration, LangServe backend, and other services), use the `start-dhti` skill instead of running locally. The `start-dhti` skill will:
+
+- Configure Docker Compose with the necessary services (langserve, openmrs, etc.)
+- Install your conch into the OpenMRS instance
+- Start all required infrastructure components
+- Provide a fully integrated development environment
+
+Refer to the `start-dhti` skill for detailed instructions on orchestrating your conch with the complete DHTI ecosystem.
+
 ### Final Review and Cleanup
 
 **Before completing:**
