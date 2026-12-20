@@ -15,8 +15,8 @@
         "prepublishOnly": "npm run clean && npm run build"
     },
     "dependencies": {
-        "@deepseek-ai/cordis": "latest",
-        "@deepseek-ai/dsh-tools": "latest"
+        "@deepseek-ai/cordis": "*",
+        "@deepseek-ai/dsh-tools": "*"
     },
     "devDependencies": {
         "typescript": "^5.5.0",
