@@ -19,7 +19,8 @@
     },
     "dependencies": {
         "@deepseek-ai/cordis": "*",
-        "@deepseek-ai/dsh-tools": "*"
+        "@deepseek-ai/dsh-tools": "*",
+        "dhti-cli": "^1.4.0"
     },
     "devDependencies": {
         "typescript": "^5.5.0",
