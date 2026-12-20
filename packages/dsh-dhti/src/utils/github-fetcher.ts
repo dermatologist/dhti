@@ -95,14 +95,14 @@ export async function fetchSkillsFromGitHub(skillNames: string[]): Promise<Recor
 
 /**
  * Validate that fetched content is a valid skill markdown
- * Basic validation: non-empty, starts with # header
+ * Basic validation: non-empty, starts with # header or YAML frontmatter (---)
  */
 export function isValidSkillContent(content: string): boolean {
   if (!content || content.trim().length === 0) {
     return false
   }
 
-  // Should start with a heading
+  // Should start with a heading or YAML frontmatter
   const trimmed = content.trim()
-  return trimmed.startsWith('# ') || trimmed.startsWith('#! ')
+  return trimmed.startsWith('# ') || trimmed.startsWith('#! ') || trimmed.startsWith('---')
 }

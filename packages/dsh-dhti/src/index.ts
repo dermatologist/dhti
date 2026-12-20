@@ -98,7 +98,7 @@ function registerElixirTools(ctx: Context) {
     defineTool({
       name: 'dhti_install_elixir',
       description:
-        'Install an existing elixir from a GitHub repository or local directory into the DHTI environment. Supports monorepos with subdirectory flag.',
+        'Install an existing elixir from a GitHub repository or local directory into the DHTI environment. Supports monorepos with subdirectory flag. Part of the `elixir-generator` workflow. See skill documentation for complete phase-by-phase guidance.',
       parameters: {
         source: {type: 'string', description: 'Source: GitHub repo (org/repo) or local path', required: true},
         name: {type: 'string', description: 'Name for the elixir installation', required: true},
@@ -137,7 +137,7 @@ function registerElixirTools(ctx: Context) {
     defineTool({
       name: 'dhti_start_elixir',
       description:
-        'Start an elixir in the CDS-Hooks sandbox with a FHIR endpoint. Use this to run an installed elixir as a clinical decision support service.',
+        'Start an elixir in the CDS-Hooks sandbox with a FHIR endpoint. Use this to run an installed elixir as a clinical decision support service. Part of the `elixir-generator` workflow - typically used in the testing phase.',
       parameters: {
         name: {type: 'string', description: 'Name of the elixir to start', required: true},
         fhirEndpoint: {type: 'string', description: 'FHIR server endpoint URL'},
@@ -179,7 +179,7 @@ function registerConchTools(ctx: Context) {
     defineTool({
       name: 'dhti_install_conch',
       description:
-        'Install a DHTI conch (OpenMRS frontend module) from GitHub or local directory. Conches are microfrontends that integrate with OpenMRS 3.x.',
+        'Install a DHTI conch (OpenMRS frontend module) from GitHub or local directory. Conches are microfrontends that integrate with OpenMRS 3.x. Part of the `conch-generator` workflow. See skill documentation for complete phase-by-phase guidance.',
       parameters: {
         source: {type: 'string', description: 'Source: GitHub repo or local path', required: true},
         name: {type: 'string', description: 'Name for the conch', required: true},
@@ -216,7 +216,7 @@ function registerConchTools(ctx: Context) {
     defineTool({
       name: 'dhti_init_conch',
       description:
-        'Initialize a new conch in a monorepo workspace. Use this to set up the workspace structure for multiple conches.',
+        'Initialize a new conch in a monorepo workspace. Use this to set up the workspace structure for multiple conches. Part of the `conch-generator` workflow - typically used in the scaffolding phase.',
       parameters: {
         name: {type: 'string', description: 'Name of the conch', required: true},
         workdir: {type: 'string', description: 'Working directory for the monorepo'},
@@ -246,7 +246,7 @@ function registerConchTools(ctx: Context) {
     defineTool({
       name: 'dhti_start_conch',
       description:
-        'Start a conch in OpenMRS with specified workdir and sources. Use this to run a conch module in the OpenMRS environment.',
+        'Start a conch in OpenMRS with specified workdir and sources. Use this to run a conch module in the OpenMRS environment. Part of the `conch-generator` workflow - typically used in the testing and running phases.',
       parameters: {
         name: {type: 'string', description: 'Name of the conch to start', required: true},
         workdir: {type: 'string', description: 'Working directory'},
@@ -288,7 +288,7 @@ function registerEnvironmentTools(ctx: Context) {
     defineTool({
       name: 'dhti_add_module',
       description:
-        'Add Docker Compose modules to the DHTI environment. Available modules: langserve, openmrs, ollama, redis, neo4j, langfuse, docktor, medplum, orthanc.',
+        'Add Docker Compose modules to the DHTI environment. Available modules: langserve, openmrs, ollama, redis, neo4j, langfuse, docktor, medplum, orthanc. Part of the `start-dhti` workflow - used in the configure phase.',
       parameters: {
         modules: {
           type: 'object',
@@ -347,7 +347,7 @@ function registerEnvironmentTools(ctx: Context) {
     defineTool({
       name: 'dhti_start_environment',
       description:
-        'Start the Docker Compose stack from the compose file. Use this to launch all configured DHTI services.',
+        'Start the Docker Compose stack from the compose file. Use this to launch all configured DHTI services. Part of the `start-dhti` workflow - used in the start phase.',
       parameters: {
         composeFile: {type: 'string', description: 'Path to docker-compose.yml file'},
       },
@@ -378,7 +378,8 @@ function registerEnvironmentTools(ctx: Context) {
   ctx.tools.register(
     defineTool({
       name: 'dhti_stop_environment',
-      description: 'Stop and remove the Docker Compose stack. Use this to cleanly shut down all DHTI services.',
+      description:
+        'Stop and remove the Docker Compose stack. Use this to cleanly shut down all DHTI services. Part of the `start-dhti` workflow - used for environment cleanup.',
       parameters: {
         composeFile: {type: 'string', description: 'Path to docker-compose.yml file'},
         removeVolumes: {type: 'boolean', description: 'Also remove data volumes'},
@@ -412,7 +413,7 @@ function registerEnvironmentTools(ctx: Context) {
     defineTool({
       name: 'dhti_build_image',
       description:
-        'Build a Docker image for an elixir or conch with custom tags. Use this to create container images for deployment.',
+        'Build a Docker image for an elixir or conch with custom tags. Use this to create container images for deployment. Part of the `start-dhti` workflow - used in the build phase.',
       parameters: {
         path: {type: 'string', description: 'Path to build context', required: true},
         type: {type: 'string', description: 'Type: elixir or conch', required: true},
