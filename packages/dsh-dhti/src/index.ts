@@ -92,8 +92,6 @@ function registerElixirTools(ctx: Context) {
           './dhti/docker-compose.yml',
           '--name',
           args.name,
-          '--yes',
-          '--no-install',
         ]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.dryRun) argsArray.push('--dry-run')
@@ -158,8 +156,6 @@ function registerElixirTools(ctx: Context) {
           args.name,
           '--git',
           args.source,
-          '--yes',
-          '--no-install',
         ]
         if (args.branch) argsArray.push('--branch', args.branch)
         if (args.subdirectory && args.subdirectory !== 'none') argsArray.push('--subdirectory', args.subdirectory)
@@ -214,8 +210,6 @@ function registerElixirTools(ctx: Context) {
           './dhti/docker-compose.yml',
           '--name',
           args.name,
-          '--yes',
-          '--no-install',
         ]
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
         if (args.workdir) argsArray.push('--workdir', args.workdir)
@@ -274,8 +268,6 @@ function registerConchTools(ctx: Context) {
           args.name,
           '--git',
           args.source,
-          '--yes',
-          '--no-install',
         ]
         if (args.branch) argsArray.push('--branch', args.branch)
         if (args.workdir) argsArray.push('--workdir', args.workdir)
@@ -327,8 +319,6 @@ function registerConchTools(ctx: Context) {
           './dhti/docker-compose.yml',
           '--name',
           args.name,
-          '--yes',
-          '--no-install',
         ]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.dryRun) argsArray.push('--dry-run')
@@ -381,8 +371,6 @@ function registerConchTools(ctx: Context) {
           './dhti/docker-compose.yml',
           '--name',
           args.name,
-          '--yes',
-          '--no-install',
         ]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.sources) argsArray.push('--sources', args.sources)
@@ -458,7 +446,7 @@ function registerEnvironmentTools(ctx: Context) {
         }
 
         // Build args array with -m flag for each module
-        const argsArray = ['compose', 'add', '-f', './dhti/docker-compose.yml', '--yes', '--no-install']
+        const argsArray = ['compose', 'add', '-f', './dhti/docker-compose.yml']
         for (const module of enabledModules) {
           argsArray.push('-m', module)
         }
@@ -504,7 +492,7 @@ function registerEnvironmentTools(ctx: Context) {
       async execute(args: any) {
         const workdir = process.cwd()
         const composeFile = args.composeFile || './dhti/docker-compose.yml'
-        const argsArray = ['docker', 'up', '-f', composeFile, '--yes', '--no-install']
+        const argsArray = ['docker', 'up', '-f', composeFile]
         if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('dhti-cli', argsArray, {
@@ -546,7 +534,7 @@ function registerEnvironmentTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const argsArray = ['docker', 'down', '-f', './dhti/docker-compose.yml', '--yes', '--no-install']
+        const argsArray = ['docker', 'down', '-f', './dhti/docker-compose.yml']
         if (args.composeFile) argsArray.push('--file', args.composeFile)
         if (args.removeVolumes) argsArray.push('--volumes')
         if (args.dryRun) argsArray.push('--dry-run')
@@ -604,8 +592,6 @@ function registerEnvironmentTools(ctx: Context) {
           args.type,
           '--name',
           args.name,
-          '--yes',
-          '--no-install',
         ]
         if (args.tag) argsArray.push('--tag', args.tag)
         if (args.dryRun) argsArray.push('--dry-run')
@@ -665,8 +651,6 @@ function registerDataTools(ctx: Context) {
           './dhti/docker-compose.yml',
           '--population',
           args.population.toString(),
-          '--yes',
-          '--no-install',
         ]
         if (args.demographics) argsArray.push('--demographics', args.demographics)
         if (args.seed) argsArray.push('--seed', args.seed.toString())
@@ -724,8 +708,6 @@ function registerDataTools(ctx: Context) {
           './dhti/docker-compose.yml',
           '--path',
           args.dataPath,
-          '--yes',
-          '--no-install',
         ]
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
         if (args.dryRun) argsArray.push('--dry-run')
@@ -770,7 +752,7 @@ function registerDataTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const argsArray = ['mimic', 'load', '-f', './dhti/docker-compose.yml', '--yes', '--no-install']
+        const argsArray = ['mimic', 'load', '-f', './dhti/docker-compose.yml']
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
         if (args.clearExisting) argsArray.push('--clear')
         if (args.dryRun) argsArray.push('--dry-run')
@@ -823,8 +805,6 @@ function registerUtilityTools(ctx: Context) {
           './dhti/docker-compose.yml',
           '--action',
           args.action,
-          '--yes',
-          '--no-install',
         ]
         if (args.container) argsArray.push('--container', args.container)
         if (args.dryRun) argsArray.push('--dry-run')
