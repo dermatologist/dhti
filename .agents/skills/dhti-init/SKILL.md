@@ -34,7 +34,7 @@ Follow these steps in order:
 
 1. **Inspect Context:** Read dhti/docker-compose.yml directory using relative paths from the project root.
 2. **Check for Existing Files:** If `docker-compose.yml` or other critical files exist, prompt the user to confirm overwriting or merging changes.
-3. **Check if dhti-cli is Installed:** Verify that `dhti-cli` is installed and accessible in the environment. (e.g. `npx dhti-cli --help` or `dhti-cli --help` should return usage information.)
+3. **Check if dhti-cli is Installed:** Verify that `dhti-cli` is installed and accessible in the environment. (e.g. `npx --no-install dhti-cli --help` or `dhti-cli --help` should return usage information.)
 4. **Install dhti-cli (If Needed):** If not installed, use the scoped installation pattern to avoid sandbox issues:
    ```bash
    npm_config_cache="$PWD/.npm-cache" npm install dhti-cli && npx --no-install dhti-cli

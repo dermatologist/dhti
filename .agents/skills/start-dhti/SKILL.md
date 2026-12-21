@@ -37,7 +37,7 @@ Installs and starts development environments for testing and prototyping GenAI h
   - Conch package path (if installing conch): `WORKSPACE/openmrs-esm-dhti/packages/<name>/`
   - Node.js >= 18.0.0 installed (`node --version`)
   - Docker running (`docker ps`)
-  - dhti-cli accessible (`npx dhti-cli --help`)
+  - dhti-cli accessible (`npx --no-install dhti-cli --help`)
 - **Optional:**
   - Custom compose file path (default: `~/dhti/docker-compose.yml`)
   - Custom image tag (default: `dhti/genai-test:1.0`)
@@ -48,11 +48,8 @@ Installs and starts development environments for testing and prototyping GenAI h
   - For sandboxed environments:
 
     ```bash
-    # Set up npm cache and prefix
-    mkdir -p .npm-cache .npm-prefix
-    npm config set cache="$(pwd)/.npm-cache"
-    npm config set prefix="$(pwd)/.npm-prefix"
-    npm install -D dhti-cli
+    # Install dhti-cli with scoped cache
+    npm_config_cache="$PWD/.npm-cache" npm install -D dhti-cli
 
     # Set up Docker config in workspace (required for Docker builds)
     mkdir -p .docker-tmp
@@ -68,7 +65,7 @@ Follow these steps in order:
    ```bash
    node --version
    npm --version
-   npx dhti-cli --help
+   npx --no-install dhti-cli --help
    docker --version
    docker compose version
    docker ps
@@ -86,21 +83,21 @@ Follow these steps in order:
 3. **Run Dry-Run Commands:**
 
    ```bash
-   npx dhti-cli compose add -m langserve -m openmrs --dry-run
-   npx dhti-cli elixir install -l <elixir-path> -n <elixir-name> --dry-run
-   npx dhti-cli conch install -l <conch-path> -n <conch-name> --dry-run
-   npx dhti-cli docker -n <image-tag> -t elixir --dry-run
-   npx dhti-cli docker -u --dry-run
+   npx --no-install dhti-cli compose add -m langserve -m openmrs --dry-run
+   npx --no-install dhti-cli elixir install -l <elixir-path> -n <elixir-name> --dry-run
+   npx --no-install dhti-cli conch install -l <conch-path> -n <conch-name> --dry-run
+   npx --no-install dhti-cli docker -n <image-tag> -t elixir --dry-run
+   npx --no-install dhti-cli docker -u --dry-run
    ```
 
 4. **Configure Docker Compose:**
    - For OpenMRS or combined setup:
      ```bash
-     npx dhti-cli compose add -m langserve -m openmrs
+     npx --no-install dhti-cli compose add -m langserve -m openmrs
      ```
    - For elixir/CDS Hooks-only:
      ```bash
-     npx dhti-cli compose add -m langserve
+     npx --no-install dhti-cli compose add -m langserve
      ```
    - Add supporting modules as needed:
      - `-m ollama`: local LLM and web UI
@@ -112,7 +109,7 @@ Follow these steps in order:
      - `-m mcpx` or `-m docktor`: MCP/Docktor tooling
    - Verify configuration:
      ```bash
-     npx dhti-cli compose read
+     npx --no-install dhti-cli compose read
      docker compose -f ~/dhti/docker-compose.yml config
      ```
 
@@ -120,34 +117,34 @@ Follow these steps in order:
    - Verify package contains `pyproject.toml` and `src/dhti_elixir_<name>/`
    - Install from absolute path:
      ```bash
-     npx dhti-cli elixir install -l <elixir-path> -n <elixir-name>
+     npx --no-install dhti-cli elixir install -l <elixir-path> -n <elixir-name>
      ```
    - Build and register image (with Docker config for sandboxed environments):
      ```bash
-     DOCKER_CONFIG="$PWD/.docker-tmp" npx dhti-cli docker -n dhti/genai-test:1.0 -t elixir
+     DOCKER_CONFIG="$PWD/.docker-tmp" npx --no-install dhti-cli docker -n dhti/genai-test:1.0 -t elixir
      ```
 
 6. **Install Conch (if applicable):**
    - For new monorepo:
      ```bash
-     npx dhti-cli conch init -w <workspace> -n <conch-name>
+     npx --no-install dhti-cli conch init -w <workspace> -n <conch-name>
      ```
    - For existing package:
      ```bash
-     npx dhti-cli conch install -l <conch-path> -n <conch-name> -w <workspace>
+     npx --no-install dhti-cli conch install -l <conch-path> -n <conch-name> -w <workspace>
      ```
 
 7. **Start All Services:**
 
    ```bash
-   npx dhti-cli docker -u
+   npx --no-install dhti-cli docker -u
    ```
 
 8. **Start Application Profile:**
    - **OpenMRS Profile:**
 
      ```bash
-     npx dhti-cli conch start -l <workspace>/openmrs-esm-dhti -s packages/<conch-name>
+     npx --no-install dhti-cli conch start -l <workspace>/openmrs-esm-dhti -s packages/<conch-name>
      ```
 
      - Access via gateway: `http://localhost/openmrs/spa/home`
@@ -157,7 +154,7 @@ Follow these steps in order:
    - **CDS Hooks Profile:**
 
      ```bash
-     npx dhti-cli elixir start -n <elixir-name>
+     npx --no-install dhti-cli elixir start -n <elixir-name>
      ```
 
      - Capture the `Application link` URL and provide to user
@@ -175,24 +172,24 @@ Follow these steps in order:
 10. **Development Sync (optional):**
     - Elixir dev sync (for code changes without dependency updates):
       ```bash
-      npx dhti-cli elixir dev -d <elixir-path> -n <elixir-name> -c dhti-langserve-1
+      npx --no-install dhti-cli elixir dev -d <elixir-path> -n <elixir-name> -c dhti-langserve-1
       ```
     - Update runtime bootstrap:
       ```bash
-      npx dhti-cli docker bootstrap -f <elixir-path>/bootstrap.py -c dhti-langserve-1
+      npx --no-install dhti-cli docker bootstrap -f <elixir-path>/bootstrap.py -c dhti-langserve-1
       ```
     - For conch changes, rebuild image (with Docker config for sandboxed environments):
       ```bash
-      DOCKER_CONFIG="$PWD/.docker-tmp" npx dhti-cli docker -n <image-tag> -t conch
+      DOCKER_CONFIG="$PWD/.docker-tmp" npx --no-install dhti-cli docker -n <image-tag> -t conch
       ```
 
 11. **Cleanup (when needed):**
 
     ```bash
-    npx dhti-cli docker -d
+    npx --no-install dhti-cli docker -d
     ```
 
-    - Restart with: `npx dhti-cli docker -u`
+    - Restart with: `npx --no-install dhti-cli docker -u`
     - Removing workdirs or images requires explicit user approval
 
 ## Guardrails & Gotchas
@@ -255,7 +252,7 @@ Provide a structured summary after completion:
 
 - Access the application at <primary URL>
 - For code changes, use dev sync or rebuild as needed
-- Use `npx dhti-cli docker -d` to stop when done
+- Use `npx --no-install dhti-cli docker -d` to stop when done
 ```
 
 ## Validation Checklist
