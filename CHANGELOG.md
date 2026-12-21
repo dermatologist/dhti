@@ -2,10 +2,19 @@
 
 ## [Unreleased](https://github.com/dermatologist/dhti/tree/HEAD)
 
-[Full Changelog](https://github.com/dermatologist/dhti/compare/1.3.6...HEAD)
+[Full Changelog](https://github.com/dermatologist/dhti/compare/1.4.0...HEAD)
 
 **Merged pull requests:**
 
+- Feature/fix skills 1 [\#157](https://github.com/dermatologist/dhti/pull/157) ([dermatologist](https://github.com/dermatologist))
+- Feature/fix doctor [\#156](https://github.com/dermatologist/dhti/pull/156) ([dermatologist](https://github.com/dermatologist))
+- feat: add dhti-cli as a dependency in package.json [\#155](https://github.com/dermatologist/dhti/pull/155) ([dermatologist](https://github.com/dermatologist))
+- docs: update DSH plugin installation instructions in README [\#154](https://github.com/dermatologist/dhti/pull/154) ([dermatologist](https://github.com/dermatologist))
+- Feature/dsh harness 1 [\#153](https://github.com/dermatologist/dhti/pull/153) ([dermatologist](https://github.com/dermatologist))
+- docs: add guidance for using subagent to summarize dhti-elixir-base repo [\#152](https://github.com/dermatologist/dhti/pull/152) ([dermatologist](https://github.com/dermatologist))
+- Feature/add model reference 1 [\#151](https://github.com/dermatologist/dhti/pull/151) ([dermatologist](https://github.com/dermatologist))
+- docs: update README and DOCKTOR notes with open source DHTI models in… [\#150](https://github.com/dermatologist/dhti/pull/150) ([dermatologist](https://github.com/dermatologist))
+- docs: update README with new conference participation and threat mode… [\#149](https://github.com/dermatologist/dhti/pull/149) ([dermatologist](https://github.com/dermatologist))
 - Feature/refactor 3 [\#148](https://github.com/dermatologist/dhti/pull/148) ([dermatologist](https://github.com/dermatologist))
 - Revise Dhanvantari reference in README [\#143](https://github.com/dermatologist/dhti/pull/143) ([dermatologist](https://github.com/dermatologist))
 - Revise presentation info and add publications section [\#137](https://github.com/dermatologist/dhti/pull/137) ([dermatologist](https://github.com/dermatologist))
@@ -46,6 +55,10 @@
 - Add --dry-run flag to preview command changes without execution [\#89](https://github.com/dermatologist/dhti/pull/89) ([Copilot](https://github.com/apps/copilot-swe-agent))
 - Feature/bump fix 1 [\#87](https://github.com/dermatologist/dhti/pull/87) ([dermatologist](https://github.com/dermatologist))
 - Feature/copy bootstrap [\#86](https://github.com/dermatologist/dhti/pull/86) ([dermatologist](https://github.com/dermatologist))
+
+## [1.4.0](https://github.com/dermatologist/dhti/tree/1.4.0) (2026-11-24)
+
+[Full Changelog](https://github.com/dermatologist/dhti/compare/1.3.6...1.4.0)
 
 ## [1.3.6](https://github.com/dermatologist/dhti/tree/1.3.6) (2026-03-11)
 
