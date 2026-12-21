@@ -473,8 +473,8 @@ function registerEnvironmentTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const argsArray = ['dhti-cli', 'docker', 'up', '-f', './dhti/docker-compose.yml']
-        if (args.composeFile) argsArray.push('--file', args.composeFile)
+        const composeFile = args.composeFile || './dhti/docker-compose.yml'
+        const argsArray = ['dhti-cli', 'docker', 'up', '-f', composeFile]
         if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
