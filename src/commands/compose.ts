@@ -121,7 +121,6 @@ export default class Compose extends Command {
       if (fs.existsSync(flags.file)) {
         existingData = yaml.load(fs.readFileSync(flags.file, 'utf8')) as DockerComposeConfig
       } else if (flags['dry-run']) {
-        this.log(chalk.yellow(`[DRY RUN] Would create directory: ${os.homedir()}/dhti`))
         this.log(chalk.yellow(`[DRY RUN] Would create file: ${flags.file}`))
       } else {
         Compose.init() // Create the file if it does not exist

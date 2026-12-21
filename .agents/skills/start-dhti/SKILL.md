@@ -49,6 +49,20 @@ npm link
 npx dhti-cli --help
 ```
 
+**Sandboxed Environment Setup:**
+
+If you're in a sandboxed environment with restricted network or file system access, create a local npm cache and install dhti-cli locally:
+
+```bash
+# Create local npm cache and prefix directories
+mkdir -p .npm-cache .npm-prefix
+npm config set cache="$(pwd)/.npm-cache"
+npm config set prefix="$(pwd)/.npm-prefix"
+npm install -D dhti-cli
+```
+
+This installs dhti-cli locally with a custom cache and prefix, avoiding global installation issues in restricted environments.
+
 Do not proceed if Docker is unavailable, required paths do not exist, or a required host port is already occupied.
 
 ## Preflight

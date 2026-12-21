@@ -15,6 +15,11 @@ export interface WorkflowStep {
 export interface WorkflowState {
   context: Record<string, any>
   currentStep: number
+  progress?: {
+    currentStepName: string
+    elapsedMs: number
+    totalSteps: number
+  }
   skillName: string
   startedAt: number
   steps: WorkflowStep[]
@@ -31,6 +36,60 @@ export class WorkflowStateManager {
 
   constructor() {
     this.workflows = new Map()
+  }
+
+  /**
+   * Update progress for a workflow step
+   */
+  updateProgress(workflowId: string, currentStepName: string, totalSteps: number): boolean {
+    const workflow = this.getWorkflow(workflowId)
+    if (!workflow) {
+      return false
+    }
+
+    const elapsedMs = Date.now() - workflow.startedAt
+    workflow.progress = {
+      currentStepName,
+      elapsedMs,
+      totalSteps,
+    }
+    workflow.updatedAt = Date.now()
+
+    console.log(`[WorkflowState] Progress: ${currentStepName} (${Math.round(elapsedMs / 1000)}s elapsed)`)
+    return true
+  }
+
+  /**
+   * Get progress report as formatted string
+   */
+  getProgressReport(workflowId: string): string {
+    const workflow = this.getWorkflow(workflowId)
+    if (!workflow) {
+      return 'Workflow not found'
+    }
+
+    const progress = this.getProgress(workflowId)
+    const elapsedSeconds = Math.round((Date.now() - workflow.startedAt) / 1000)
+
+    let report = `Workflow: ${workflow.skillName}\n`
+    report += `Progress: ${progress.completed}/${progress.total} steps (${progress.percent}%)\n`
+    report += `Elapsed: ${elapsedSeconds}s\n`
+
+    if (workflow.progress) {
+      report += `Current: ${workflow.progress.currentStepName}\n`
+    }
+
+    report += '\nSteps:\n'
+    for (const step of workflow.steps) {
+      const icon =
+        step.status === 'completed' ? '✓' : step.status === 'failed' ? '✗' : step.status === 'in-progress' ? '→' : '○'
+      report += `  ${icon} ${step.name}\n`
+      if (step.error) {
+        report += `    Error: ${step.error}\n`
+      }
+    }
+
+    return report.trim()
   }
 
   /**
