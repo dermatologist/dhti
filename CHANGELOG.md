@@ -2,10 +2,11 @@
 
 ## [Unreleased](https://github.com/dermatologist/dhti/tree/HEAD)
 
-[Full Changelog](https://github.com/dermatologist/dhti/compare/1.4.0...HEAD)
+[Full Changelog](https://github.com/dermatologist/dhti/compare/1.5.0...HEAD)
 
 **Merged pull requests:**
 
+- fix: improve initialization of docker-compose.yml file creation in ho… [\#158](https://github.com/dermatologist/dhti/pull/158) ([dermatologist](https://github.com/dermatologist))
 - Feature/fix skills 1 [\#157](https://github.com/dermatologist/dhti/pull/157) ([dermatologist](https://github.com/dermatologist))
 - Feature/fix doctor [\#156](https://github.com/dermatologist/dhti/pull/156) ([dermatologist](https://github.com/dermatologist))
 - feat: add dhti-cli as a dependency in package.json [\#155](https://github.com/dermatologist/dhti/pull/155) ([dermatologist](https://github.com/dermatologist))
@@ -55,6 +56,10 @@
 - Add --dry-run flag to preview command changes without execution [\#89](https://github.com/dermatologist/dhti/pull/89) ([Copilot](https://github.com/apps/copilot-swe-agent))
 - Feature/bump fix 1 [\#87](https://github.com/dermatologist/dhti/pull/87) ([dermatologist](https://github.com/dermatologist))
 - Feature/copy bootstrap [\#86](https://github.com/dermatologist/dhti/pull/86) ([dermatologist](https://github.com/dermatologist))
+
+## [1.5.0](https://github.com/dermatologist/dhti/tree/1.5.0) (2026-12-21)
+
+[Full Changelog](https://github.com/dermatologist/dhti/compare/1.4.0...1.5.0)
 
 ## [1.4.0](https://github.com/dermatologist/dhti/tree/1.4.0) (2026-11-24)
 
