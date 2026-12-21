@@ -32,6 +32,15 @@ Before starting, verify the following prerequisites:
 5. **CLI Source:** Determine if you're using:
    - **Published CLI:** `npx dhti-cli` (uses the latest published version)
    - **Local CLI:** If developing the CLI itself, run `npm install`, `npm run build`, and `npm link` in the dhti-cli repository, then verify with `dhti-cli --version`
+   - **Sandboxed Environment:** If you're in a sandboxed environment with restricted network or file system access, create a local npm cache and install dhti-cli locally:
+     ```bash
+     # Create local npm cache and prefix directories
+     mkdir -p .npm-cache .npm-prefix
+     npm config set cache="$(pwd)/.npm-cache"
+     npm config set prefix="$(pwd)/.npm-prefix"
+     npm install -D dhti-cli
+     ```
+     This installs dhti-cli locally with a custom cache and prefix, avoiding global installation issues in restricted environments.
 6. **Workspace:** Ensure the target workspace directory doesn't already contain conflicting files
 
 ### Environment Setup and Project Scaffolding
