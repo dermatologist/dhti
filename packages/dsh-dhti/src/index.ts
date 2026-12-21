@@ -85,14 +85,7 @@ function registerElixirTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = [
-          'elixir',
-          'init',
-          '-f',
-          './dhti/docker-compose.yml',
-          '--name',
-          args.name,
-        ]
+        const argsArray = ['elixir', 'init', '-f', './dhti/docker-compose.yml', '--name', args.name]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.dryRun) argsArray.push('--dry-run')
 
@@ -123,7 +116,7 @@ function registerElixirTools(ctx: Context) {
     defineTool({
       name: 'dhti_install_elixir',
       description:
-        '⚠️ Uses dhti-cli exclusively. Install an existing elixir from a GitHub repository or local directory into the DHTI environment. Supports monorepos with subdirectory flag. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the elixir-generator skill.'
+        '⚠️ Uses dhti-cli exclusively. Install an existing elixir from a GitHub repository or local directory into the DHTI environment. Supports monorepos with subdirectory flag. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the elixir-generator skill.',
       parameters: {
         source: {type: 'string', description: 'Source: GitHub repo (org/repo) or local path', required: true},
         name: {type: 'string', description: 'Name for the elixir installation', required: true},
@@ -180,7 +173,7 @@ function registerElixirTools(ctx: Context) {
     defineTool({
       name: 'dhti_start_elixir',
       description:
-        '⚠️ Uses dhti-cli exclusively. Start an elixir in the CDS-Hooks sandbox with a FHIR endpoint. Use this to run an installed elixir as a clinical decision support service. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the elixir-generator skill.'
+        '⚠️ Uses dhti-cli exclusively. Start an elixir in the CDS-Hooks sandbox with a FHIR endpoint. Use this to run an installed elixir as a clinical decision support service. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the elixir-generator skill.',
       parameters: {
         name: {type: 'string', description: 'Name of the elixir to start', required: true},
         fhirEndpoint: {type: 'string', description: 'FHIR server endpoint URL'},
@@ -203,14 +196,7 @@ function registerElixirTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = [
-          'elixir',
-          'start',
-          '-f',
-          './dhti/docker-compose.yml',
-          '--name',
-          args.name,
-        ]
+        const argsArray = ['elixir', 'start', '-f', './dhti/docker-compose.yml', '--name', args.name]
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.dryRun) argsArray.push('--dry-run')
@@ -236,7 +222,7 @@ function registerConchTools(ctx: Context) {
     defineTool({
       name: 'dhti_install_conch',
       description:
-        '⚠️ Uses dhti-cli exclusively. Install a DHTI conch (OpenMRS frontend module) from GitHub or local directory. Conches are microfrontends that integrate with OpenMRS 3.x. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the conch-generator skill.'
+        '⚠️ Uses dhti-cli exclusively. Install a DHTI conch (OpenMRS frontend module) from GitHub or local directory. Conches are microfrontends that integrate with OpenMRS 3.x. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the conch-generator skill.',
       parameters: {
         source: {type: 'string', description: 'Source: GitHub repo or local path', required: true},
         name: {type: 'string', description: 'Name for the conch', required: true},
@@ -291,7 +277,7 @@ function registerConchTools(ctx: Context) {
     defineTool({
       name: 'dhti_init_conch',
       description:
-        '⚠️ Uses dhti-cli exclusively. Initialize a new conch in a monorepo workspace. Use this to set up the workspace structure for multiple conches. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the conch-generator skill.'
+        '⚠️ Uses dhti-cli exclusively. Initialize a new conch in a monorepo workspace. Use this to set up the workspace structure for multiple conches. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the conch-generator skill.',
       parameters: {
         name: {type: 'string', description: 'Name of the conch', required: true},
         workdir: {type: 'string', description: 'Working directory for the monorepo'},
@@ -312,14 +298,7 @@ function registerConchTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = [
-          'conch',
-          'init',
-          '-f',
-          './dhti/docker-compose.yml',
-          '--name',
-          args.name,
-        ]
+        const argsArray = ['conch', 'init', '-f', './dhti/docker-compose.yml', '--name', args.name]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.dryRun) argsArray.push('--dry-run')
 
@@ -341,7 +320,7 @@ function registerConchTools(ctx: Context) {
     defineTool({
       name: 'dhti_start_conch',
       description:
-        '⚠️ Uses dhti-cli exclusively. Start a conch in OpenMRS with specified workdir and sources. Use this to run a conch module in the OpenMRS environment. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the conch-generator skill.'
+        '⚠️ Uses dhti-cli exclusively. Start a conch in OpenMRS with specified workdir and sources. Use this to run a conch module in the OpenMRS environment. For complete workflow guidance, use dhti_get_skill_documentation to retrieve the conch-generator skill.',
       parameters: {
         name: {type: 'string', description: 'Name of the conch to start', required: true},
         workdir: {type: 'string', description: 'Working directory'},
@@ -364,14 +343,7 @@ function registerConchTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = [
-          'conch',
-          'start',
-          '-f',
-          './dhti/docker-compose.yml',
-          '--name',
-          args.name,
-        ]
+        const argsArray = ['conch', 'start', '-f', './dhti/docker-compose.yml', '--name', args.name]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.sources) argsArray.push('--sources', args.sources)
         if (args.dryRun) argsArray.push('--dry-run')
@@ -397,7 +369,7 @@ function registerEnvironmentTools(ctx: Context) {
     defineTool({
       name: 'dhti_add_module',
       description:
-        '⚠️ Uses dhti-cli exclusively. Add Docker Compose modules to the DHTI environment. Available modules: langserve, openmrs, ollama, redis, neo4j, langfuse, docktor, medplum, orthanc. Part of the `start-dhti` workflow - used in the configure phase.'
+        '⚠️ Uses dhti-cli exclusively. Add Docker Compose modules to the DHTI environment. Available modules: langserve, openmrs, ollama, redis, neo4j, langfuse, docktor, medplum, orthanc. Part of the `start-dhti` workflow - used in the configure phase.',
       parameters: {
         modules: {
           type: 'object',
@@ -471,7 +443,7 @@ function registerEnvironmentTools(ctx: Context) {
     defineTool({
       name: 'dhti_start_environment',
       description:
-        '⚠️ Uses dhti-cli exclusively. Start the Docker Compose stack from the compose file. Use this to launch all configured DHTI services. Part of the `start-dhti` workflow - used in the start phase.'
+        '⚠️ Uses dhti-cli exclusively. Start the Docker Compose stack from the compose file. Use this to launch all configured DHTI services. Part of the `start-dhti` workflow - used in the start phase.',
       parameters: {
         composeFile: {type: 'string', description: 'Path to docker-compose.yml file'},
         dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
@@ -513,7 +485,7 @@ function registerEnvironmentTools(ctx: Context) {
     defineTool({
       name: 'dhti_stop_environment',
       description:
-        '⚠️ Uses dhti-cli exclusively. Stop and remove the Docker Compose stack. Use this to cleanly shut down all DHTI services. Part of the `start-dhti` workflow - used for environment cleanup.'
+        '⚠️ Uses dhti-cli exclusively. Stop and remove the Docker Compose stack. Use this to cleanly shut down all DHTI services. Part of the `start-dhti` workflow - used for environment cleanup.',
       parameters: {
         composeFile: {type: 'string', description: 'Path to docker-compose.yml file'},
         removeVolumes: {type: 'boolean', description: 'Also remove data volumes'},
@@ -557,7 +529,7 @@ function registerEnvironmentTools(ctx: Context) {
     defineTool({
       name: 'dhti_build_image',
       description:
-        '⚠️ Uses dhti-cli exclusively. Build a Docker image for an elixir or conch with custom tags. Use this to create container images for deployment. Part of the `start-dhti` workflow - used in the build phase.'
+        '⚠️ Uses dhti-cli exclusively. Build a Docker image for an elixir or conch with custom tags. Use this to create container images for deployment. Part of the `start-dhti` workflow - used in the build phase.',
       parameters: {
         path: {type: 'string', description: 'Path to build context', required: true},
         type: {type: 'string', description: 'Type: elixir or conch', required: true},
@@ -617,7 +589,7 @@ function registerDataTools(ctx: Context) {
     defineTool({
       name: 'dhti_generate_synthea',
       description:
-        '⚠️ Uses dhti-cli exclusively. Generate synthetic patient data using Synthea. Use this to create realistic but fake patient records for testing.'
+        '⚠️ Uses dhti-cli exclusively. Generate synthetic patient data using Synthea. Use this to create realistic but fake patient records for testing.',
       parameters: {
         population: {type: 'integer', description: 'Number of patients to generate (1-100000)', required: true},
         demographics: {type: 'string', description: 'Demographics file path'},
@@ -676,7 +648,7 @@ function registerDataTools(ctx: Context) {
     defineTool({
       name: 'dhti_upload_synthea',
       description:
-        '⚠️ Uses dhti-cli exclusively. Upload generated Synthea patient data to a FHIR server. Use this after generating Synthea data to load it into your test environment.'
+        '⚠️ Uses dhti-cli exclusively. Upload generated Synthea patient data to a FHIR server. Use this after generating Synthea data to load it into your test environment.',
       parameters: {
         dataPath: {type: 'string', description: 'Path to Synthea output directory', required: true},
         fhirEndpoint: {type: 'string', description: 'FHIR server endpoint URL'},
@@ -701,14 +673,7 @@ function registerDataTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const argsArray = [
-          'synthea',
-          'upload',
-          '-f',
-          './dhti/docker-compose.yml',
-          '--path',
-          args.dataPath,
-        ]
+        const argsArray = ['synthea', 'upload', '-f', './dhti/docker-compose.yml', '--path', args.dataPath]
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
         if (args.dryRun) argsArray.push('--dry-run')
 
@@ -731,7 +696,7 @@ function registerDataTools(ctx: Context) {
     defineTool({
       name: 'dhti_load_mimic',
       description:
-        '⚠️ Uses dhti-cli exclusively. Load MIMIC-IV Demo dataset into a FHIR server. MIMIC-IV is a realistic critical care dataset for research and testing.'
+        '⚠️ Uses dhti-cli exclusively. Load MIMIC-IV Demo dataset into a FHIR server. MIMIC-IV is a realistic critical care dataset for research and testing.',
       parameters: {
         fhirEndpoint: {type: 'string', description: 'FHIR server endpoint URL'},
         clearExisting: {type: 'boolean', description: 'Clear existing data before loading'},
@@ -777,7 +742,7 @@ function registerUtilityTools(ctx: Context) {
     defineTool({
       name: 'dhti_bootstrap_config',
       description:
-        '⚠️ Uses dhti-cli exclusively. Manage bootstrap.py configuration for LangServe. Use this to update LangServe service configuration and dependencies.'
+        '⚠️ Uses dhti-cli exclusively. Manage bootstrap.py configuration for LangServe. Use this to update LangServe service configuration and dependencies.',
       parameters: {
         action: {type: 'string', description: 'Action: sync, update, or create', required: true},
         container: {type: 'string', description: 'Container name to copy bootstrap to'},
@@ -798,14 +763,7 @@ function registerUtilityTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const argsArray = [
-          'copilot',
-          'bootstrap',
-          '-f',
-          './dhti/docker-compose.yml',
-          '--action',
-          args.action,
-        ]
+        const argsArray = ['copilot', 'bootstrap', '-f', './dhti/docker-compose.yml', '--action', args.action]
         if (args.container) argsArray.push('--container', args.container)
         if (args.dryRun) argsArray.push('--dry-run')
 
@@ -827,7 +785,7 @@ function registerUtilityTools(ctx: Context) {
     defineTool({
       name: 'dhti_doctor',
       description:
-        '⚠️ Uses dhti-cli exclusively. Diagnose the DHTI environment health. Checks Node.js, Docker, Python, Docker Compose, and running services. Use this to troubleshoot environment issues.'
+        '⚠️ Uses dhti-cli exclusively. Diagnose the DHTI environment health. Checks Node.js, Docker, Python, Docker Compose, and running services. Use this to troubleshoot environment issues.',
       parameters: {
         workdir: {type: 'string', description: 'Working directory to diagnose'},
         checkServices: {type: 'boolean', description: 'Also check running Docker services'},

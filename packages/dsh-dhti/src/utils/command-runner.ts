@@ -78,12 +78,13 @@ function getTimeoutForCommand(command: string, args: string[], override?: number
 async function ensureDhtiCliInstalled(cwd: string): Promise<boolean> {
   try {
     // Check if package.json exists
-    const packageJsonCheck = await execFileAsync('test', ['-f', 'package.json'], {
-      cwd,
-    })
-
-    // If package.json doesn't exist, initialize npm
-    if (packageJsonCheck.exitCode !== 0) {
+    try {
+      await execFileAsync('test', ['-f', 'package.json'], {
+        cwd,
+      })
+      // test command succeeded, package.json exists
+    } catch {
+      // test command failed, package.json doesn't exist, initialize npm
       await execFileAsync('npm', ['init', '-y'], {
         cwd,
         timeout: 30000,
