@@ -58,18 +58,36 @@ export default class Compose extends Command {
 
   public static init = () => {
     try {
-      // Create ${os.homedir()}/dhti if it does not exist
-      if (!fs.existsSync(`${os.homedir()}/dhti`)) {
-        fs.mkdirSync(`${os.homedir()}/dhti`)
+      // Try home directory first
+      const homeDirPath = `${os.homedir()}/dhti`
+      const homeComposePath = `${homeDirPath}/docker-compose.yml`
+
+      if (!fs.existsSync(homeDirPath)) {
+        fs.mkdirSync(homeDirPath, {recursive: true})
       }
 
-      // Create ${os.homedir()}/dhti/docker-compose.yml if it does not exist
-      if (!fs.existsSync(`${os.homedir()}/dhti/docker-compose.yml`)) {
-        fs.writeFileSync(`${os.homedir()}/dhti/docker-compose.yml`, '', 'utf8')
+      if (!fs.existsSync(homeComposePath)) {
+        fs.writeFileSync(homeComposePath, '', 'utf8')
+        return // Success in home directory
       }
     } catch (error) {
-      // Fail silently - this step is not mandatory
-      // The error will be handled when actually trying to use the file
+      // Home directory failed, try current directory
+      try {
+        const currentDirPath = './dhti'
+        const currentComposePath = `${currentDirPath}/docker-compose.yml`
+
+        if (!fs.existsSync(currentDirPath)) {
+          fs.mkdirSync(currentDirPath, {recursive: true})
+        }
+
+        if (!fs.existsSync(currentComposePath)) {
+          fs.writeFileSync(currentComposePath, '', 'utf8')
+          return // Success in current directory
+        }
+      } catch (localError) {
+        // Both attempts failed - fail silently
+        // The error will be handled when actually trying to use the file
+      }
     }
   }
 
