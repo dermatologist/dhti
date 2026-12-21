@@ -13,6 +13,7 @@ const ALLOWLISTED_EXECUTABLES = new Set([
   'node',
   'npm',
   'npx',
+  'dhti-cli',
   'docker',
   'docker-compose',
   'git',
@@ -72,11 +73,59 @@ function getTimeoutForCommand(command: string, args: string[], override?: number
 }
 
 /**
+ * Check and ensure dhti-cli is installed as a dependency
+ */
+async function ensureDhtiCliInstalled(cwd: string): Promise<boolean> {
+  try {
+    // Check if package.json exists
+    const packageJsonCheck = await execFileAsync('test', ['-f', 'package.json'], {
+      cwd,
+    })
+
+    // If package.json doesn't exist, initialize npm
+    if (packageJsonCheck.exitCode !== 0) {
+      await execFileAsync('npm', ['init', '-y'], {
+        cwd,
+        timeout: 30000,
+      })
+    }
+
+    // Install dhti-cli as dev dependency
+    await execFileAsync('npm', ['install', '-D', 'dhti-cli'], {
+      cwd,
+      timeout: 120000, // 2 minutes for installation
+    })
+
+    return true
+  } catch (error: any) {
+    console.error(`[dsh-dhti] Failed to ensure dhti-cli installation: ${error.message}`)
+    return false
+  }
+}
+
+/**
  * Safely execute a command with allowlist validation, timeout, and output bounds
  * Uses execFile (not shell) for security - no command injection possible
  */
 export async function runCommand(command: string, args: string[], options: CommandOptions): Promise<CommandResult> {
   const startTime = Date.now()
+
+  // For dhti-cli commands, ensure it's installed first
+  if (command === 'dhti-cli') {
+    const {cwd} = options
+    if (typeof cwd === 'string' && cwd) {
+      const installed = await ensureDhtiCliInstalled(cwd)
+      if (!installed) {
+        return {
+          error: 'Failed to install dhti-cli dependency. Please install it manually with: npm install -D dhti-cli',
+          success: false,
+          command,
+          args,
+          durationMs: Date.now() - startTime,
+        }
+      }
+    }
+  }
 
   // Validate executable is in allowlist
   if (!ALLOWLISTED_EXECUTABLES.has(command)) {
