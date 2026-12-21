@@ -45,12 +45,18 @@ Installs and starts development environments for testing and prototyping GenAI h
 - **If missing:**
   - If project not initialized, use `dhti-init` skill first
   - If elixir/conch doesn't exist, use appropriate generator skill first
-  - For sandboxed environments, install dhti-cli locally:
+  - For sandboxed environments:
+
     ```bash
+    # Set up npm cache and prefix
     mkdir -p .npm-cache .npm-prefix
     npm config set cache="$(pwd)/.npm-cache"
     npm config set prefix="$(pwd)/.npm-prefix"
     npm install -D dhti-cli
+
+    # Set up Docker config in workspace (required for Docker builds)
+    mkdir -p .docker-tmp
+    export DOCKER_CONFIG="$(pwd)/.docker-tmp"
     ```
 
 ## Workflow
@@ -66,6 +72,9 @@ Follow these steps in order:
    docker --version
    docker compose version
    docker ps
+
+   # For sandboxed environments, ensure Docker config is set
+   mkdir -p .docker-tmp && export DOCKER_CONFIG="$(pwd)/.docker-tmp"
    ```
 
 2. **Determine Target Profile:**
@@ -113,9 +122,9 @@ Follow these steps in order:
      ```bash
      npx dhti-cli elixir install -l <elixir-path> -n <elixir-name>
      ```
-   - Build and register image:
+   - Build and register image (with Docker config for sandboxed environments):
      ```bash
-     npx dhti-cli docker -n dhti/genai-test:1.0 -t elixir
+     DOCKER_CONFIG="$PWD/.docker-tmp" npx dhti-cli docker -n dhti/genai-test:1.0 -t elixir
      ```
 
 6. **Install Conch (if applicable):**
@@ -136,6 +145,7 @@ Follow these steps in order:
 
 8. **Start Application Profile:**
    - **OpenMRS Profile:**
+
      ```bash
      npx dhti-cli conch start -l <workspace>/openmrs-esm-dhti -s packages/<conch-name>
      ```
@@ -143,7 +153,9 @@ Follow these steps in order:
      - Access via gateway: `http://localhost/openmrs/spa/home`
      - Direct frontend: `http://localhost:8003/openmrs/spa/home`
      - Credentials: `admin` / `Admin123`
+
    - **CDS Hooks Profile:**
+
      ```bash
      npx dhti-cli elixir start -n <elixir-name>
      ```
@@ -169,12 +181,13 @@ Follow these steps in order:
       ```bash
       npx dhti-cli docker bootstrap -f <elixir-path>/bootstrap.py -c dhti-langserve-1
       ```
-    - For conch changes, rebuild image:
+    - For conch changes, rebuild image (with Docker config for sandboxed environments):
       ```bash
-      npx dhti-cli docker -n <image-tag> -t conch
+      DOCKER_CONFIG="$PWD/.docker-tmp" npx dhti-cli docker -n <image-tag> -t conch
       ```
 
 11. **Cleanup (when needed):**
+
     ```bash
     npx dhti-cli docker -d
     ```
@@ -189,6 +202,10 @@ Follow these steps in order:
 - **Do not use `compose reset`** unless explicitly requested by the user
 - **Verify port availability** before starting services (80, 8001, 8002, 8003, 9001, 8080)
 - **Check Docker is running** before any Docker operations
+- **Set `DOCKER_CONFIG` to workspace folder** for all Docker build operations in sandboxed environments:
+  - Create `.docker-tmp` directory in workspace: `mkdir -p .docker-tmp`
+  - Use `DOCKER_CONFIG="$PWD/.docker-tmp"` prefix on all Docker build commands
+  - This keeps Docker CLI config inside the writable workspace boundary
 - **Verify package structure** before installation:
   - Elixir: `pyproject.toml` and `src/dhti_elixir_<name>/` must exist
   - Conch: `package.json` and ESM package structure must exist
