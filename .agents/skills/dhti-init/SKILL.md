@@ -36,7 +36,8 @@ Follow these steps in order:
 5. **Initialize Project:** Run `npx dhti-cli add -m langserve` in the project directory to set up basic docker-compose.yml with only langserve service.
 6. **Add optional services:** If the user specifies additional services (e.g., langserve, openmrs, ollama, langfuse, cqlFhir, redis, neo4j, mcpFhir, mcpx and docktor), run `npx dhti-cli add -m <service>` for each service.
 7. **Verify Configuration:** After adding services, validate the `docker-compose.yml` file for correctness and completeness. using `npx dhti-cli compose read` command.
-8. **Pass information to next skill:** If the project is successfully initialized, pass the list of services added to the next skill in the workflow for further processing.
+8. **Create a workspace directory:** If not already present, create a `workspace` directory in the project root for storing project-specific files and configurations.
+9. **Pass information to next skill:** If the project is successfully initialized, pass the list of services added to the next skill in the workflow for further processing.
 
 ## Guardrails & Gotchas
 - **Strict boundaries:** Do not work outside the project directory unless explicitly instructed by the user.
@@ -52,6 +53,8 @@ Return the result using this exact structure:
 ### Details
 1. **Services added**
    - List of services added (e.g., langserve, openmrs, ollama, etc.)
+2. **Workflow directory structure**
+   - List of directories and files created (e.g., docker-compose.yml, workspace/)
 ```
 
 ## Validation Checklist

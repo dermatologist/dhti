@@ -25,11 +25,13 @@ Creates LangServe-based backend services with FHIR integration for clinical deci
 ## Inputs & Prerequisites
 
 - **Required:**
+  - Project initialized with docker-compose.yml and workspace directory available. If not use a subagent to use `dhti-init` skill first.
+  - Verify that dhti-cli is installed and accessible (`npx dhti-cli --help`). If not use a subagent to use `dhti-init` skill first.
+  - If the request is to modify an existing elixir, use the `elixir-update` skill instead of this one.
   - Clear user specification for the elixir functionality
   - Python 3.10+ installed (`python --version`)
   - Docker running (for development and testing)
   - Git and network access (for template cloning)
-  - `dhti-cli` installed and accessible
 - **Optional:**
   - `uv` package manager (recommended for dependency management)
   - FHIR endpoint configuration (if FHIR integration needed)
@@ -87,14 +89,24 @@ Follow these steps in order:
    - Validation and final checks
 
 7. **Study Reference Implementations:**
-   - Use subagent to summarize [dhti-elixir-base repository](https://github.com/dermatologist/dhti-elixir-base)
+   - Use subagent to summarize [dhti-elixir repository](https://github.com/dermatologist/dhti-elixir/blob/develop/README.md) and available elixirs
    - Extract patterns from existing packages (e.g., simple_chat, agent_chat):
      - LangChain chain construction
      - Configuration and dependency injection
      - FHIR/external service integration
      - Logging, error handling conventions
 
-8. **Implement chain.py:**
+8. ** Study base classes and utilities:**
+   - Use subagent to summarize [dhti-elixir-base repository](https://github.com/dermatologist/dhti-elixir-base/blob/develop/README.md)
+   - Review `dhti-elixir-base` for:
+     - BaseChain class
+     - FHIR search utilities
+     - Logging and error handling patterns
+     - Dependency injection setup
+     - CDS Hooks integration patterns
+     - DO NOT reimplement existing base classes; reuse them instead.
+
+9. **Implement chain.py:**
    - Create `DhtiChain` class inheriting from `BaseChain`
    - Inject LLMs via DI: `di["main_llm"]` and `di["function_llm"]`
    - Implement `_call` method with input/output Pydantic schemas
@@ -102,7 +114,7 @@ Follow these steps in order:
    - Implement timeout, retry, and no-result behavior
    - Avoid logging PHI or secrets
 
-9. **Implement bootstrap.py:**
+10. **Implement bootstrap.py:**
    - Configure dependency injection for the chain
    - Add default `FakeListLLM` for testing:
      ```python
@@ -126,18 +138,18 @@ Follow these steps in order:
      }
      ```
 
-10. **Add FHIR Integration (if needed):**
+11. **Add FHIR Integration (if needed):**
     - Use FHIR search utilities from `dhti-elixir-base`
     - Make configuration overridable via environment variables
     - Implement robust error handling
     - Ensure testability with mocks
 
-11. **Update Dependencies:**
+12. **Update Dependencies:**
     - Add new packages to `pyproject.toml` only when necessary
     - Ensure version compatibility
     - Verify import paths are correct
 
-12. **Write Unit Tests:**
+13. **Write Unit Tests:**
     - Place tests in `tests/test_chain.py`
     - Mock LLM responses using `FakeListLLM`
     - Mock FHIR responses using fixtures or `unittest.mock`
@@ -148,13 +160,13 @@ Follow these steps in order:
       uv run pytest --cov=dhti_elixir_<<name>>
       ```
 
-13. **Update README.md:**
+14. **Update README.md:**
     - Document purpose, functionality, and usage
     - Include configuration steps
     - List dependencies on other elixirs/services
     - Add command examples and test instructions
 
-14. **Final Quality Pass:**
+15. **Final Quality Pass:**
     - Verify code is idiomatic and consistent with reference style
     - Remove dead code, unused variables, debug prints
     - Ensure type hints are used appropriately
@@ -168,7 +180,7 @@ Follow these steps in order:
 
 - **Single Function Focus:** Each elixir should focus ONLY on a single function. Create multiple elixirs and orchestrate them if multiple functionalities are needed.
 - **Reuse Existing Elixirs:** Check [available elixirs](https://github.com/dermatologist/dhti-elixir#available-elixirs) before creating new ones.
-- **RAG Patterns:** Use Redis vector stores for RAG. Use Neo4j for complex graphs. Check `src/resources/docker-compose-master.yml` for container setup.
+- **RAG Patterns:** Use Redis vector stores for RAG. Use Neo4j for complex graphs. Check `src/resources/docker-compose-master.yml` and call subagent with `dhti-init` skill for container setup if modifications are needed.
 - **Clinical Safety:** For CDS elixirs, implement:
   - Input validation
   - Evidence/source attribution
