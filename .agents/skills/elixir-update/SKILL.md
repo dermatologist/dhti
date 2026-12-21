@@ -30,7 +30,7 @@ Modifies existing LangServe-based backend services with new features, bug fixes,
 
 - **Required:**
   - Project initialized with docker-compose.yml and workspace directory available. If not, use a subagent with `dhti-init` skill first.
-  - Verify that dhti-cli is installed and accessible (`npx dhti-cli --help`). If not, use a subagent with `dhti-init` skill first.
+  - Verify that dhti-cli is installed and accessible (`npx --no-install dhti-cli --help`). If not, use a subagent with `dhti-init` skill first.
   - Existing elixir name and location (`workspace/dhti-elixir/packages/<<name>>/`)
   - Clear user specification for the changes or updates needed
   - Python 3.10+ installed (`python --version`)
