@@ -1,4 +1,12 @@
 {
     "chat.useAgentSkills": true,
-    "chat.customAgentInSubagent.enabled": true
+    "chat.customAgentInSubagent.enabled": true,
+    "chat.agent.sandbox.fileSystem.linux": {
+
+        "denyRead": [],
+        "allowRead": [],
+        "allowWrite": [],
+        "denyWrite": []
+    },
+    "github.copilot.nextEditSuggestions.enabled": false
 }
