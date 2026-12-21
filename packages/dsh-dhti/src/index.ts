@@ -4,7 +4,6 @@ import {runCommand, type CommandOptions} from './utils/command-runner.js'
 import {loadSkill, loadSkills, refreshSkill, parseSkillMetadata} from './utils/skill-loader.js'
 import {skillCache} from './utils/skill-cache.js'
 import {workflowStateManager} from './utils/workflow-state.js'
-import {getNpmEnvironment} from './utils/npm-sandbox.js'
 
 export const name = 'dsh-dhti'
 export const inject = ['tools']
@@ -86,13 +85,22 @@ function registerElixirTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = ['dhti-cli', 'elixir', 'init', '-f', './dhti/docker-compose.yml', '--name', args.name]
+        const argsArray = [
+          'dhti-cli',
+          'elixir',
+          'init',
+          '-f',
+          './dhti/docker-compose.yml',
+          '--name',
+          args.name,
+          '--yes',
+          '--no-install',
+        ]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
 
@@ -152,6 +160,8 @@ function registerElixirTools(ctx: Context) {
           args.name,
           '--git',
           args.source,
+          '--yes',
+          '--no-install',
         ]
         if (args.branch) argsArray.push('--branch', args.branch)
         if (args.subdirectory && args.subdirectory !== 'none') argsArray.push('--subdirectory', args.subdirectory)
@@ -160,7 +170,6 @@ function registerElixirTools(ctx: Context) {
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
@@ -200,14 +209,23 @@ function registerElixirTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = ['dhti-cli', 'elixir', 'start', '-f', './dhti/docker-compose.yml', '--name', args.name]
+        const argsArray = [
+          'dhti-cli',
+          'elixir',
+          'start',
+          '-f',
+          './dhti/docker-compose.yml',
+          '--name',
+          args.name,
+          '--yes',
+          '--no-install',
+        ]
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
@@ -260,6 +278,8 @@ function registerConchTools(ctx: Context) {
           args.name,
           '--git',
           args.source,
+          '--yes',
+          '--no-install',
         ]
         if (args.branch) argsArray.push('--branch', args.branch)
         if (args.workdir) argsArray.push('--workdir', args.workdir)
@@ -267,7 +287,6 @@ function registerConchTools(ctx: Context) {
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
@@ -305,13 +324,22 @@ function registerConchTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = ['dhti-cli', 'conch', 'init', '-f', './dhti/docker-compose.yml', '--name', args.name]
+        const argsArray = [
+          'dhti-cli',
+          'conch',
+          'init',
+          '-f',
+          './dhti/docker-compose.yml',
+          '--name',
+          args.name,
+          '--yes',
+          '--no-install',
+        ]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
@@ -351,14 +379,23 @@ function registerConchTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = ['dhti-cli', 'conch', 'start', '-f', './dhti/docker-compose.yml', '--name', args.name]
+        const argsArray = [
+          'dhti-cli',
+          'conch',
+          'start',
+          '-f',
+          './dhti/docker-compose.yml',
+          '--name',
+          args.name,
+          '--yes',
+          '--no-install',
+        ]
         if (args.workdir) argsArray.push('--workdir', args.workdir)
         if (args.sources) argsArray.push('--sources', args.sources)
         if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
@@ -427,7 +464,7 @@ function registerEnvironmentTools(ctx: Context) {
         }
 
         // Build args array with -m flag for each module
-        const argsArray = ['dhti-cli', 'compose', 'add', '-f', './dhti/docker-compose.yml']
+        const argsArray = ['dhti-cli', 'compose', 'add', '-f', './dhti/docker-compose.yml', '--yes', '--no-install']
         for (const module of enabledModules) {
           argsArray.push('-m', module)
         }
@@ -435,7 +472,6 @@ function registerEnvironmentTools(ctx: Context) {
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
@@ -474,12 +510,11 @@ function registerEnvironmentTools(ctx: Context) {
       async execute(args: any) {
         const workdir = process.cwd()
         const composeFile = args.composeFile || './dhti/docker-compose.yml'
-        const argsArray = ['dhti-cli', 'docker', 'up', '-f', composeFile]
+        const argsArray = ['dhti-cli', 'docker', 'up', '-f', composeFile, '--yes', '--no-install']
         if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
@@ -517,14 +552,13 @@ function registerEnvironmentTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const argsArray = ['dhti-cli', 'docker', 'down', '-f', './dhti/docker-compose.yml']
+        const argsArray = ['dhti-cli', 'docker', 'down', '-f', './dhti/docker-compose.yml', '--yes', '--no-install']
         if (args.composeFile) argsArray.push('--file', args.composeFile)
         if (args.removeVolumes) argsArray.push('--volumes')
         if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
@@ -577,13 +611,14 @@ function registerEnvironmentTools(ctx: Context) {
           args.type,
           '--name',
           args.name,
+          '--yes',
+          '--no-install',
         ]
         if (args.tag) argsArray.push('--tag', args.tag)
         if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
@@ -638,6 +673,8 @@ function registerDataTools(ctx: Context) {
           './dhti/docker-compose.yml',
           '--population',
           args.population.toString(),
+          '--yes',
+          '--no-install',
         ]
         if (args.demographics) argsArray.push('--demographics', args.demographics)
         if (args.seed) argsArray.push('--seed', args.seed.toString())
@@ -646,7 +683,6 @@ function registerDataTools(ctx: Context) {
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
@@ -689,13 +725,22 @@ function registerDataTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const argsArray = ['dhti-cli', 'synthea', 'upload', '-f', './dhti/docker-compose.yml', '--path', args.dataPath]
+        const argsArray = [
+          'dhti-cli',
+          'synthea',
+          'upload',
+          '-f',
+          './dhti/docker-compose.yml',
+          '--path',
+          args.dataPath,
+          '--yes',
+          '--no-install',
+        ]
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
         if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
@@ -734,14 +779,13 @@ function registerDataTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const argsArray = ['dhti-cli', 'mimic', 'load', '-f', './dhti/docker-compose.yml']
+        const argsArray = ['dhti-cli', 'mimic', 'load', '-f', './dhti/docker-compose.yml', '--yes', '--no-install']
         if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
         if (args.clearExisting) argsArray.push('--clear')
         if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
@@ -789,13 +833,14 @@ function registerUtilityTools(ctx: Context) {
           './dhti/docker-compose.yml',
           '--action',
           args.action,
+          '--yes',
+          '--no-install',
         ]
         if (args.container) argsArray.push('--container', args.container)
         if (args.dryRun) argsArray.push('--dry-run')
 
         const result = await runCommand('npx', argsArray, {
           cwd: workdir,
-          env: getNpmEnvironment(workdir),
           ensureCwdExists: true,
         })
         return {
