@@ -90,10 +90,23 @@ async function ensureDhtiCliInstalled(cwd: string): Promise<boolean> {
       })
     }
 
-    // Install dhti-cli as dev dependency
+    // Create local npm cache and prefix directories
+    await execFileAsync('mkdir', ['-p', '.npm-cache', '.npm-prefix'], {
+      cwd,
+      timeout: 10000,
+    })
+
+    // Install dhti-cli as dev dependency with local cache and prefix
+    const env = {
+      ...process.env,
+      npm_config_cache: `${cwd}/.npm-cache`,
+      npm_config_prefix: `${cwd}/.npm-prefix`,
+    }
+
     await execFileAsync('npm', ['install', '-D', 'dhti-cli'], {
       cwd,
       timeout: 120000, // 2 minutes for installation
+      env,
     })
 
     return true
