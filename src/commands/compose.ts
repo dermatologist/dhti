@@ -57,14 +57,19 @@ export default class Compose extends Command {
   }
 
   public static init = () => {
-    // Create ${os.homedir()}/dhti if it does not exist
-    if (!fs.existsSync(`${os.homedir()}/dhti`)) {
-      fs.mkdirSync(`${os.homedir()}/dhti`)
-    }
+    try {
+      // Create ${os.homedir()}/dhti if it does not exist
+      if (!fs.existsSync(`${os.homedir()}/dhti`)) {
+        fs.mkdirSync(`${os.homedir()}/dhti`)
+      }
 
-    // Create ${os.homedir()}/dhti/docker-compose.yml if it does not exist
-    if (!fs.existsSync(`${os.homedir()}/dhti/docker-compose.yml`)) {
-      fs.writeFileSync(`${os.homedir()}/dhti/docker-compose.yml`, '', 'utf8')
+      // Create ${os.homedir()}/dhti/docker-compose.yml if it does not exist
+      if (!fs.existsSync(`${os.homedir()}/dhti/docker-compose.yml`)) {
+        fs.writeFileSync(`${os.homedir()}/dhti/docker-compose.yml`, '', 'utf8')
+      }
+    } catch (error) {
+      // Fail silently - this step is not mandatory
+      // The error will be handled when actually trying to use the file
     }
   }
 
