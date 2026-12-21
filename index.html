@@ -21,8 +21,12 @@
 <blockquote>
 <p>🚀 Built for forward‑deployed engineers (FDE) in healthcare!</p>
 </blockquote>
-<h1 id="dhti" class="tsd-anchor-link">DHTI<a href="#dhti" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
-<p><em>DHTI enables rapid prototyping, sharing, and testing of GenAI healthcare applications inside an EHR, helping experiments move smoothly into practice. DHTI also includes <a href="/.agents/skills/">skills</a> that generate GenAI components from problem‑oriented <a href="/.agents/skills/start-dhti/examples/e2e-sample.md">prompts</a>.</em></p>
+<h3 id="💡-quick-start" class="tsd-anchor-link">💡 Quick Start:<a href="#💡-quick-start" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<p><code>npx skills add dermatologist/dhti --all</code>
+and try a prompt like 👇 in <a href="https://claude.ai">Claude Desktop</a>, <a href="https://antigravity.google/">Google Antigravity</a>, <a href="https://code.visualstudio.com/docs/copilot/overview">VSCode Copilot</a>, or a harness of your choice:</p>
+<blockquote>
+<p>Use the DHTI skills to scaffold an environment. Then generate a glycemic-advisor elixir that summarizes a patient's latest lab results and medications, then start it and display it in the CDS-Hooks sandbox using <a href="https://hapi.fhir.org/baseR4">https://hapi.fhir.org/baseR4</a> endpoint.</p>
+</blockquote>
 <h3 id="why" class="tsd-anchor-link">Why?<a href="#why" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <p>Imagine you need to instantly determine whether a patient qualifies for a clinical trial. Your GenAI app pulls in the trial’s eligibility criteria, matches it against the patient’s EHR data, taps a vector store for RAG, relies on a self‑hosted LLM to keep everything private, and uses smart tools to fetch and analyze clinical details. The final output appears right inside the EHR—clean, clear, and clinician‑friendly. 💥 <strong>And that’s just one example of the countless real‑world workflows DHTI makes possible.</strong></p>
 <h4 id="how-technical" class="tsd-anchor-link">How? (Technical):<a href="#how-technical" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h4>
@@ -32,17 +36,6 @@
 <h4 id="how-nontechnical-clinical" class="tsd-anchor-link">How (non‑technical / clinical)<a href="#how-nontechnical-clinical" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h4>
 <p>DHTI includes ready‑to‑use <a href="media/skills">skills</a> that can prompt agentic platforms (e.g., <a href="https://antigravity.google/">AntiGravity</a>, VSCode, or Claude) to generate the GenAI backends and UI components (elixirs and conches) you need. Test these components with synthetic data in OpenMRS or the CDS‑Hooks sandbox, then hand them off to production teams. Because DHTI follows open standards, that handoff (the &quot;valley of death&quot;) becomes smoother and more predictable. Try the <a href="media/e2e-sample.md">prompts</a> in your preferred agentic platform after cloning this repo.</p>
 <p>Other skills from the open agent skills ecosystem may be useful too! For example, use <code>npx skills find clinical trial</code> to find clinical trial related skills. From the results, you can use <code>npx skills add &lt;skill-name&gt;</code> to use the skill in your agentic platform. (e.g.<code>npx skills add anthropics/healthcare@clinical-trial-protocol-skill</code>)</p>
-<h2 id="🤖-vibe-coding-workflow-with-github-copilot-sdk" class="tsd-anchor-link"><strong>🤖 <a href="/notes/COPILOT.md">Vibe Coding Workflow with GitHub Copilot SDK</a></strong><a href="#🤖-vibe-coding-workflow-with-github-copilot-sdk" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<ul>
-<li><a href="https://github.com/features/copilot/cli">Install the Copilot CLI</a>, set up authentication and try out the following commands!
-<blockquote>
-<p>npx dhti-cli copilot --model gpt-5.3-codex --skill elixir-generator --prompt &quot;Generate an elixir glycemic_advisor that summarizes diabetic patients' latest lab results and medications&quot;</p>
-</blockquote>
-</li>
-</ul>
-<blockquote>
-<p>npx dhti-cli copilot --model gpt-5.3-codex --skill start-dhti --prompt &quot;Start the glycemic_advisor elixir and display in CDS-Hooks sandbox&quot;</p>
-</blockquote>
 <h2 id="👩-human-workflow" class="tsd-anchor-link">👩 Human Workflow<a href="#👩-human-workflow" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>[<a href="/notes/cheatsheet.md">Cheatsheet</a> | <a href="https://nuchange.ca/wp-content/uploads/2026/01/dhti_cheatsheet.pdf">Download PDF Cheatsheet</a>]</p>
 <ul>
@@ -138,6 +131,8 @@
 <ul>
 <li>⭐️ <strong>Pitched at the <a href="https://falling-walls.com/falling-walls-lab-illinois">Falling Walls Lab Illinois</a> and released on 2025-09-12.</strong></li>
 <li>⭐️ <strong>Version 1 was introduced at the <a href="https://mie2026.efmi.org/">Medical Informatics Europe Conference 2026 (Genoa, Italy)</a>, May 26-28, 2026.</strong></li>
+<li>⭐️ <strong>Threat modelling the reference architecture <a href="https://hicss.hawaii.edu/">60th Hawaii International Conference on System Sciences (HICSS, Hawaii)</a>, Jan 5-8, 2027.</strong></li>
+<li>⭐️ <strong>Extending Threat Modeling for Vibe Coding Systems <a href="https://aisel.aisnet.org/treos_icis2026/34/">International Conference of Information Systems 2026 (Lisbon, Portugal)</a>, Dec 13-16, 2026.</strong></li>
 </ul>
 <h2 id="publications" class="tsd-anchor-link">Publications<a href="#publications" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
@@ -208,9 +203,10 @@
 </ul>
 <h2 id="✨-advanced-features" class="tsd-anchor-link">✨ Advanced Features<a href="#✨-advanced-features" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
+<li><strong>DSH Plugin Integration</strong>: DHTI now includes a <a href="https://github.com/dermatologist/dhti/tree/develop/packages/dsh-dhti">DeepSeek Harness (DSH) plugin</a> that provides AI agents with 20+ tools for orchestrating DHTI workflows. Install it directly from GitHub using <code>dsh plugin --profile web add &quot;github:dermatologist/dhti#develop&amp;path:packages/dsh-dhti&quot;</code> or for direct UI: <code>github:dermatologist/dhti#develop&amp;path:/packages/dsh-dhti</code>. The plugin fetches DHTI skills (conch-generator, elixir-generator, start-dhti) from GitHub at runtime, enabling agents to execute guided workflows for creating elixirs, conches, and managing Docker environments. See the <a href="https://github.com/dermatologist/dhti/tree/develop/packages/dsh-dhti#readme">plugin documentation</a> for usage examples.</li>
 <li><strong>start-dhti skill</strong>: New AI agent skill that orchestrates complete DHTI application development - from generating elixirs and conches to starting a fully functional DHTI server.</li>
 <li><strong>MCPX integration</strong>: DHTI now includes an <a href="https://docs.lunar.dev/mcpx/">MCP integrator</a> that allows other MCP servers to be &quot;installed&quot; and exposed seamlessly to DHTI through the MCPX gateway.</li>
-<li><strong>DOCKTOR module</strong>: A new module, <a href="/notes/DOCKTOR.md">DOCKTOR</a>, supports traditional machine‑learning models packaged as Docker containers. These can be used as MCP tools to deploy inference pipelines as agent‑invokable tools (in beta).</li>
+<li><strong>DOCKTOR module</strong>: A new module, <a href="/notes/DOCKTOR.md">DOCKTOR</a>, supports traditional machine‑learning models packaged as Docker containers. These can be used as MCP tools to deploy inference pipelines as agent‑invokable tools (in beta). Open source DHTI models on Hugging Face: <a href="https://huggingface.co/beapen/genomic-cds-embedding-dim128-v1">CDS Embedding Model with Genomic Tokenizer</a> | More coming soon!</li>
 <li><strong>MCP aware agent</strong>: <a href="https://github.com/dermatologist/dhti-elixir-template">dhti-elixir-template</a> used in the examples now includes an <a href="https://github.com/dermatologist/dhti-elixir-template/blob/feature/agent-2/src/dhti_elixir_template/chain.py">MCP aware agent</a> that can autodiscover and invoke tools from the MCPX gateway. Install it using <code>npx dhti-cli elixir install -g https://github.com/dermatologist/dhti-elixir-template.git -n dhti-elixir-template -b feature/agent2</code>.</li>
 <li><strong>Medplum integration</strong>: <a href="https://www.medplum.com/">Medplum</a> is now supported as an alternative FHIR server. Read more <a href="/notes/medplum.md">here</a>. This allows you to add FHIR subscriptions for real-time updates and much more.</li>
 <li><strong>Synthea integration</strong>: You can now generate synthetic FHIR data using <a href="https://synthetichealth.github.io/synthea/">Synthea</a>. Read more <a href="/notes/SYNTHEA.md">here</a>.</li>
@@ -252,32 +248,14 @@
 <div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
 <details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg>
 <h3>On This Page</h3></summary>
-<div class="tsd-accordion-details"><a href="#dhti"><span>DHTI</span></a>
+<div class="tsd-accordion-details">
 <ul>
-<li>
-<ul>
+<li><a href="#💡-quick-start"><span>💡 <wbr/>Quick <wbr/>Start:</span></a></li>
 <li><a href="#why"><span>Why?</span></a></li>
 <li>
 <ul>
 <li><a href="#how-technical"><span>How? (<wbr/>Technical):</span></a></li>
-<li><a href="#how-nontechnical-clinical"><span>How (non‑technical / clinical)</span></a></li></ul></li></ul></li>
-<li><a href="#🤖-vibe-coding-workflow-with-github-copilot-sdk"><span>🤖 <wbr/>Vibe <wbr/>Coding <wbr/>Workflow with <wbr/>Git<wbr/>Hub <wbr/>Copilot <wbr/>SDK</span></a></li>
-<li><a href="#👩-human-workflow"><span>👩 <wbr/>Human <wbr/>Workflow</span></a></li>
-<li><a href="#configuration"><span>Configuration</span></a></li>
-<li><a href="#wiki-documentation"><span>Wiki &amp; <wbr/>Documentation</span></a></li>
-<li><a href="#user-contributions-examples"><span>User contributions &amp; examples</span></a></li>
-<li><a href="#presentations"><span>Presentations</span></a></li>
-<li><a href="#publications"><span>Publications</span></a></li>
-<li><a href="#🔧-what-problems-do-dhti-solve"><span>🔧 <wbr/>What problems do <wbr/>DHTI solve?</span></a></li>
-<li><a href="#architecture"><span>Architecture</span></a></li>
-<li><a href="#✨-features"><span>✨ <wbr/>Features</span></a></li>
-<li><a href="#✨-advanced-features"><span>✨ <wbr/>Advanced <wbr/>Features</span></a></li>
-<li><a href="#🔧-for-gen-ai-developers"><span>🔧 <wbr/>For <wbr/>Gen <wbr/>AI <wbr/>Developers</span></a></li>
-<li><a href="#🧠-for-gen-ai-researchers"><span>🧠 <wbr/>For <wbr/>Gen <wbr/>AI <wbr/>Researchers</span></a></li>
-<li><a href="#🚀-for-clinicians"><span>🚀 <wbr/>For clinicians</span></a></li>
-<li><a href="#✨-resources"><span>✨ <wbr/>Resources</span></a></li>
-<li><a href="#give-us-a-star-⭐️"><span>Give us a star ⭐️</span></a></li>
-<li><a href="#contributors"><span>Contributors</span></a></li></ul></div></details></div>
+<li><a href="#how-nontechnical-clinical"><span>How (non‑technical / clinical)</span></a></li></ul></li></ul><a href="#👩-human-workflow"><span>👩 <wbr/>Human <wbr/>Workflow</span></a><a href="#configuration"><span>Configuration</span></a><a href="#wiki-documentation"><span>Wiki &amp; <wbr/>Documentation</span></a><a href="#user-contributions-examples"><span>User contributions &amp; examples</span></a><a href="#presentations"><span>Presentations</span></a><a href="#publications"><span>Publications</span></a><a href="#🔧-what-problems-do-dhti-solve"><span>🔧 <wbr/>What problems do <wbr/>DHTI solve?</span></a><a href="#architecture"><span>Architecture</span></a><a href="#✨-features"><span>✨ <wbr/>Features</span></a><a href="#✨-advanced-features"><span>✨ <wbr/>Advanced <wbr/>Features</span></a><a href="#🔧-for-gen-ai-developers"><span>🔧 <wbr/>For <wbr/>Gen <wbr/>AI <wbr/>Developers</span></a><a href="#🧠-for-gen-ai-researchers"><span>🧠 <wbr/>For <wbr/>Gen <wbr/>AI <wbr/>Researchers</span></a><a href="#🚀-for-clinicians"><span>🚀 <wbr/>For clinicians</span></a><a href="#✨-resources"><span>✨ <wbr/>Resources</span></a><a href="#give-us-a-star-⭐️"><span>Give us a star ⭐️</span></a><a href="#contributors"><span>Contributors</span></a></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="modules.html">dhti-cli</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
