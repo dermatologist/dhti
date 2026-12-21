@@ -1,7 +1,7 @@
 {
   "name": "dhti-cli",
   "description": "DHTI CLI",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "author": "Bell Eapen",
   "bin": {
     "dhti-cli": "bin/run.js"

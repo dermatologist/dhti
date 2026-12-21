@@ -26,7 +26,7 @@ Creates LangServe-based backend services with FHIR integration for clinical deci
 
 - **Required:**
   - Project initialized with docker-compose.yml and workspace directory available. If not use a subagent to use `dhti-init` skill first.
-  - Verify that dhti-cli is installed and accessible (`npx dhti-cli --help`). If not use a subagent to use `dhti-init` skill first.
+  - Verify that dhti-cli is installed and accessible (`npx --no-install dhti-cli --help`). If not use a subagent to use `dhti-init` skill first.
   - If the request is to modify an existing elixir, use the `elixir-update` skill instead of this one.
   - Clear user specification for the elixir functionality
   - Python 3.10+ installed (`python --version`)
@@ -52,23 +52,20 @@ Follow these steps in order:
 3. **Verify Prerequisites:**
    - Check Python 3.10+ is installed
    - Verify Docker is running
-   - Confirm `dhti-cli` is accessible (`npx dhti-cli --help` or `dhti-cli --version`)
+   - Confirm `dhti-cli` is accessible (`npx --no-install dhti-cli --help` or `dhti-cli --version`)
    - For sandboxed environments, install locally:
      ```bash
-     mkdir -p .npm-cache .npm-prefix
-     npm config set cache="$(pwd)/.npm-cache"
-     npm config set prefix="$(pwd)/.npm-prefix"
-     npm install -D dhti-cli
+     npm_config_cache="$PWD/.npm-cache" npm install -D dhti-cli
      ```
 
 4. **Scaffold Project:**
    - Dry-run first (recommended):
      ```bash
-     npx dhti-cli elixir init -w workspace -n <<name>> --dry-run
+     npx --no-install dhti-cli elixir init -w workspace -n <<name>> --dry-run
      ```
    - Execute scaffolding:
      ```bash
-     npx dhti-cli elixir init -w workspace -n <<name>>
+     npx --no-install dhti-cli elixir init -w workspace -n <<name>>
      ```
 
 5. **Adapt Starter Implementation:**
@@ -115,28 +112,29 @@ Follow these steps in order:
    - Avoid logging PHI or secrets
 
 10. **Implement bootstrap.py:**
-   - Configure dependency injection for the chain
-   - Add default `FakeListLLM` for testing:
-     ```python
-     from langchain_community.llms.fake import FakeListLLM
-     di["main_llm"] = FakeListLLM(responses=["I am a fake LLM", "I don't know"])
-     di["function_llm"] = FakeListLLM(responses=["I am a fake LLM"])
-     ```
-   - Configure CDS Hooks only if needed (use appropriate hook type):
-     ```python
-     di["cds_hook_discovery"] = {
-         "services": [{
-             "id": "dhti-service",
-             "hook": "order-select",  # or patient-view, medication-prescribe, etc.
-             "title": "MyOrg Order Assistant",
-             "description": "Provides suggestions and actions.",
-             "prefetch": {
-                 "patient": "Patient/{{context.patientId}}",
-                 "draftOrders": "Bundle?patient={{context.patientId}}&status=draft",
-             },
-         }]
-     }
-     ```
+
+- Configure dependency injection for the chain
+- Add default `FakeListLLM` for testing:
+  ```python
+  from langchain_community.llms.fake import FakeListLLM
+  di["main_llm"] = FakeListLLM(responses=["I am a fake LLM", "I don't know"])
+  di["function_llm"] = FakeListLLM(responses=["I am a fake LLM"])
+  ```
+- Configure CDS Hooks only if needed (use appropriate hook type):
+  ```python
+  di["cds_hook_discovery"] = {
+      "services": [{
+          "id": "dhti-service",
+          "hook": "order-select",  # or patient-view, medication-prescribe, etc.
+          "title": "MyOrg Order Assistant",
+          "description": "Provides suggestions and actions.",
+          "prefetch": {
+              "patient": "Patient/{{context.patientId}}",
+              "draftOrders": "Bundle?patient={{context.patientId}}&status=draft",
+          },
+      }]
+  }
+  ```
 
 11. **Add FHIR Integration (if needed):**
     - Use FHIR search utilities from `dhti-elixir-base`

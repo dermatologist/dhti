@@ -30,7 +30,7 @@ Creates OpenMRS ESM microfrontends with GenAI integration for patient-context-aw
 
 - **Required:**
   - Project initialized with docker-compose.yml and workspace directory available. If not, use a subagent with `dhti-init` skill first.
-  - Verify that dhti-cli is installed and accessible (`npx dhti-cli --help`). If not, use a subagent with `dhti-init` skill first.
+  - Verify that dhti-cli is installed and accessible (`npx --no-install dhti-cli --help`). If not, use a subagent with `dhti-init` skill first.
   - Clear user specification for the conch functionality
   - Node.js >= 18.0.0 installed (`node --version`)
   - npm package manager available
@@ -57,23 +57,20 @@ Follow these steps in order:
 3. **Verify Prerequisites:**
    - Check Node.js >= 18.0.0 is installed
    - Verify npm is available
-   - Confirm `dhti-cli` is accessible (`npx dhti-cli --help` or `dhti-cli --version`)
+   - Confirm `dhti-cli` is accessible (`npx --no-install dhti-cli --help` or `dhti-cli --version`)
    - For sandboxed environments, install locally:
      ```bash
-     mkdir -p .npm-cache .npm-prefix
-     npm config set cache="$(pwd)/.npm-cache"
-     npm config set prefix="$(pwd)/.npm-prefix"
-     npm install -D dhti-cli
+     npm_config_cache="$PWD/.npm-cache" npm install -D dhti-cli
      ```
 
 4. **Scaffold Project:**
    - Dry-run first (recommended):
      ```bash
-     npx dhti-cli conch init -w workspace -n esm-dhti-<<name>> --dry-run
+     npx --no-install dhti-cli conch init -w workspace -n esm-dhti-<<name>> --dry-run
      ```
    - Execute scaffolding:
      ```bash
-     npx dhti-cli conch init -w workspace -n esm-dhti-<<name>>
+     npx --no-install dhti-cli conch init -w workspace -n esm-dhti-<<name>>
      ```
    - This creates:
      - `workspace/openmrs-esm-dhti/` — the monorepo root
@@ -267,7 +264,7 @@ dhti-cli conch start --local workspace/openmrs-esm-dhti --sources 'packages/esm-
 Before marking the task complete, verify:
 
 - [ ] Node.js >= 18.0.0 is installed and accessible
-- [ ] dhti-cli is accessible (`npx dhti-cli --help` succeeds)
+- [ ] dhti-cli is accessible (`npx --no-install dhti-cli --help` succeeds)
 - [ ] Project scaffolded with `dhti-cli conch init` command
 - [ ] Package name updated to `@openmrs/esm-<<name>>` in `package.json`
 - [ ] Module name and feature name set correctly in `src/index.ts`
