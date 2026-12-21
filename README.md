@@ -13,9 +13,12 @@
 
 > 🚀 Built for forward‑deployed engineers (FDE) in healthcare!
 
-# DHTI
+### 💡 Quick Start:
 
-_DHTI enables rapid prototyping, sharing, and testing of GenAI healthcare applications inside an EHR, helping experiments move smoothly into practice. DHTI also includes [skills](/.agents/skills/) that generate GenAI components from problem‑oriented [prompts](/.agents/skills/start-dhti/examples/e2e-sample.md)._
+`npx skills add dermatologist/dhti --all`
+and try a prompt like 👇 in [Claude Desktop](https://claude.ai), [Google Antigravity](https://antigravity.google/), [VSCode Copilot](https://code.visualstudio.com/docs/copilot/overview), or a harness of your choice:
+
+> Use the DHTI skills to scaffold an environment. Then generate a glycemic-advisor elixir that summarizes a patient's latest lab results and medications, then start it and display it in the CDS-Hooks sandbox using https://hapi.fhir.org/baseR4 endpoint.
 
 ### Why?
 
@@ -34,13 +37,6 @@ Generative AI features are built as [LangServe Apps](https://python.langchain.co
 DHTI includes ready‑to‑use [skills](.agents/skills/) that can prompt agentic platforms (e.g., [AntiGravity](https://antigravity.google/), VSCode, or Claude) to generate the GenAI backends and UI components (elixirs and conches) you need. Test these components with synthetic data in OpenMRS or the CDS‑Hooks sandbox, then hand them off to production teams. Because DHTI follows open standards, that handoff (the "valley of death") becomes smoother and more predictable. Try the [prompts](.agents/skills/start-dhti/examples/e2e-sample.md) in your preferred agentic platform after cloning this repo.
 
 Other skills from the open agent skills ecosystem may be useful too! For example, use `npx skills find clinical trial` to find clinical trial related skills. From the results, you can use `npx skills add <skill-name>` to use the skill in your agentic platform. (e.g.`npx skills add anthropics/healthcare@clinical-trial-protocol-skill`)
-
-## **🤖 [Vibe Coding Workflow with GitHub Copilot SDK](/notes/COPILOT.md)**
-
-- [Install the Copilot CLI](https://github.com/features/copilot/cli), set up authentication and try out the following commands!
-  > npx dhti-cli copilot --model gpt-5.3-codex --skill elixir-generator --prompt "Generate an elixir glycemic_advisor that summarizes diabetic patients' latest lab results and medications"
-
-> npx dhti-cli copilot --model gpt-5.3-codex --skill start-dhti --prompt "Start the glycemic_advisor elixir and display in CDS-Hooks sandbox"
 
 ## 👩 Human Workflow
 
@@ -160,6 +156,8 @@ You will see the new **patient context aware chatbot** in the patient summary pa
 
 - ⭐️ **Pitched at the [Falling Walls Lab Illinois](https://falling-walls.com/falling-walls-lab-illinois) and released on 2025-09-12.**
 - ⭐️ **Version 1 was introduced at the [Medical Informatics Europe Conference 2026 (Genoa, Italy)](https://mie2026.efmi.org/), May 26-28, 2026.**
+- ⭐️ **Threat modelling the reference architecture [60th Hawaii International Conference on System Sciences (HICSS, Hawaii)](https://hicss.hawaii.edu/), Jan 5-8, 2027.**
+- ⭐️ **Extending Threat Modeling for Vibe Coding Systems [International Conference of Information Systems 2026 (Lisbon, Portugal)](https://aisel.aisnet.org/treos_icis2026/34/), Dec 13-16, 2026.**
 
 ## Publications
 
@@ -205,9 +203,10 @@ You will see the new **patient context aware chatbot** in the patient summary pa
 
 ## ✨ Advanced Features
 
+- **DSH Plugin Integration**: DHTI now includes a [DeepSeek Harness (DSH) plugin](https://github.com/dermatologist/dhti/tree/develop/packages/dsh-dhti) that provides AI agents with 20+ tools for orchestrating DHTI workflows. Install it directly from GitHub using `dsh plugin --profile web add "github:dermatologist/dhti#develop&path:packages/dsh-dhti"` or for direct UI: `github:dermatologist/dhti#develop&path:/packages/dsh-dhti`. The plugin fetches DHTI skills (conch-generator, elixir-generator, start-dhti) from GitHub at runtime, enabling agents to execute guided workflows for creating elixirs, conches, and managing Docker environments. See the [plugin documentation](https://github.com/dermatologist/dhti/tree/develop/packages/dsh-dhti#readme) for usage examples.
 - **start-dhti skill**: New AI agent skill that orchestrates complete DHTI application development - from generating elixirs and conches to starting a fully functional DHTI server.
 - **MCPX integration**: DHTI now includes an [MCP integrator](https://docs.lunar.dev/mcpx/) that allows other MCP servers to be "installed" and exposed seamlessly to DHTI through the MCPX gateway.
-- **DOCKTOR module**: A new module, [DOCKTOR](/notes/DOCKTOR.md), supports traditional machine‑learning models packaged as Docker containers. These can be used as MCP tools to deploy inference pipelines as agent‑invokable tools (in beta).
+- **DOCKTOR module**: A new module, [DOCKTOR](/notes/DOCKTOR.md), supports traditional machine‑learning models packaged as Docker containers. These can be used as MCP tools to deploy inference pipelines as agent‑invokable tools (in beta). Open source DHTI models on Hugging Face: [CDS Embedding Model with Genomic Tokenizer](https://huggingface.co/beapen/genomic-cds-embedding-dim128-v1) | More coming soon!
 - **MCP aware agent**: [dhti-elixir-template](https://github.com/dermatologist/dhti-elixir-template) used in the examples now includes an [MCP aware agent](https://github.com/dermatologist/dhti-elixir-template/blob/feature/agent-2/src/dhti_elixir_template/chain.py) that can autodiscover and invoke tools from the MCPX gateway. Install it using `npx dhti-cli elixir install -g https://github.com/dermatologist/dhti-elixir-template.git -n dhti-elixir-template -b feature/agent2`.
 - **Medplum integration**: [Medplum](https://www.medplum.com/) is now supported as an alternative FHIR server. Read more [here](/notes/medplum.md). This allows you to add FHIR subscriptions for real-time updates and much more.
 - **Synthea integration**: You can now generate synthetic FHIR data using [Synthea](https://synthetichealth.github.io/synthea/). Read more [here](/notes/SYNTHEA.md).

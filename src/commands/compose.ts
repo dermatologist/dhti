@@ -57,14 +57,19 @@ export default class Compose extends Command {
   }
 
   public static init = () => {
-    // Create ${os.homedir()}/dhti if it does not exist
-    if (!fs.existsSync(`${os.homedir()}/dhti`)) {
-      fs.mkdirSync(`${os.homedir()}/dhti`)
-    }
+    try {
+      // Create ${os.homedir()}/dhti if it does not exist
+      if (!fs.existsSync(`${os.homedir()}/dhti`)) {
+        fs.mkdirSync(`${os.homedir()}/dhti`)
+      }
 
-    // Create ${os.homedir()}/dhti/docker-compose.yml if it does not exist
-    if (!fs.existsSync(`${os.homedir()}/dhti/docker-compose.yml`)) {
-      fs.writeFileSync(`${os.homedir()}/dhti/docker-compose.yml`, '', 'utf8')
+      // Create ${os.homedir()}/dhti/docker-compose.yml if it does not exist
+      if (!fs.existsSync(`${os.homedir()}/dhti/docker-compose.yml`)) {
+        fs.writeFileSync(`${os.homedir()}/dhti/docker-compose.yml`, '', 'utf8')
+      }
+    } catch (error) {
+      // Fail silently - this step is not mandatory
+      // The error will be handled when actually trying to use the file
     }
   }
 
@@ -121,7 +126,6 @@ export default class Compose extends Command {
       if (fs.existsSync(flags.file)) {
         existingData = yaml.load(fs.readFileSync(flags.file, 'utf8')) as DockerComposeConfig
       } else if (flags['dry-run']) {
-        this.log(chalk.yellow(`[DRY RUN] Would create directory: ${os.homedir()}/dhti`))
         this.log(chalk.yellow(`[DRY RUN] Would create file: ${flags.file}`))
       } else {
         Compose.init() // Create the file if it does not exist

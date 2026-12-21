@@ -1,0 +1,35 @@
+{
+    "name": "dsh-dhti",
+    "version": "0.1.0",
+    "type": "module",
+    "main": "lib/index.js",
+    "files": [
+        "lib",
+        "cordis.patch.yml"
+    ],
+    "scripts": {
+        "build": "tsc",
+        "test": "npm run build && node --test test/**/*.test.js test/**/*.test.ts",
+        "test:watch": "node --test --watch test/**/*.test.js test/**/*.test.ts",
+        "lint": "eslint src/**/*.ts test/**/*.ts",
+        "lint:fix": "eslint src/**/*.ts test/**/*.ts --fix",
+        "clean": "rm -rf lib",
+        "prepare": "npm run build",
+        "prepublishOnly": "npm run clean && npm run build"
+    },
+    "dependencies": {
+        "@deepseek-ai/cordis": "*",
+        "@deepseek-ai/dsh-tools": "*"
+    },
+    "devDependencies": {
+        "typescript": "^5.5.0",
+        "@types/node": "^22.0.0",
+        "@types/js-yaml": "^4.0.9",
+        "js-yaml": "^4.1.0"
+    },
+    "dsh": {
+        "bundle": {
+            "patch": "./cordis.patch.yml"
+        }
+    }
+}
