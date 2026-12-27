@@ -12,10 +12,7 @@
         "test": "npm run build && node --test test/**/*.test.js test/**/*.test.ts",
         "test:watch": "node --test --watch test/**/*.test.js test/**/*.test.ts",
         "lint": "eslint src/**/*.ts test/**/*.ts",
-        "lint:fix": "eslint src/**/*.ts test/**/*.ts --fix",
-        "clean": "rm -rf lib",
-        "prepare": "npm run build",
-        "prepublishOnly": "npm run clean && npm run build"
+        "lint:fix": "eslint src/**/*.ts test/**/*.ts --fix"
     },
     "dependencies": {
         "@deepseek-ai/cordis": ">=0.3.0-rc.0",
