@@ -314,8 +314,8 @@ const status = dhti_get_workflow_status({
 // 3. Execute phases manually using appropriate tools
 // (See skill documentation for phase-by-phase guidance)
 // Example for start-dhti:
-// - Use dhti_compose_add to add modules
-// - Use dhti_compose_up to start services
+// - Use dhti_add_module to add modules
+// - Use dhti_start_environment to start services
 
 // 4. Monitor progress
 const updatedStatus = dhti_get_workflow_status({
@@ -527,10 +527,10 @@ npx dhti-cli compose add --module <mod1> --module <mod2> ...
 
 #### `dhti_start_environment`
 
-**CLI Command**: `npx dhti-cli docker up`
+**CLI Command**: `dhti-cli docker <path> --up`
 
 ```bash
-npx dhti-cli docker up [--file <compose-file>]
+dhti-cli docker <path> --up --file <compose-file>
 ```
 
 **Parameters**:
@@ -541,10 +541,10 @@ npx dhti-cli docker up [--file <compose-file>]
 
 #### `dhti_stop_environment`
 
-**CLI Command**: `npx dhti-cli docker down`
+**CLI Command**: `dhti-cli docker <path> --down`
 
 ```bash
-npx dhti-cli docker down [--file <compose-file>] [--volumes]
+dhti-cli docker <path> --down --file <compose-file>
 ```
 
 **Parameters**:
@@ -556,10 +556,10 @@ npx dhti-cli docker down [--file <compose-file>] [--volumes]
 
 #### `dhti_build_image`
 
-**CLI Command**: `npx dhti-cli docker build`
+**CLI Command**: `dhti-cli docker <path> --type <type> --name <name>`
 
 ```bash
-npx dhti-cli docker build --path <path> --type <type> --name <name> [--tag <tag>]
+dhti-cli docker <path> --file <compose-file> --type <type> --name <name>
 ```
 
 **Parameters**:
@@ -575,10 +575,10 @@ npx dhti-cli docker build --path <path> --type <type> --name <name> [--tag <tag>
 
 #### `dhti_generate_synthea`
 
-**CLI Command**: `npx dhti-cli synthea generate`
+**CLI Command**: `dhti-cli synthea generate --population <n>`
 
 ```bash
-npx dhti-cli synthea generate --population <n> [--demographics <file>] [--seed <n>] [--output <dir>]
+dhti-cli synthea generate --population <n> [--seed <n>] [--workdir <dir>]
 ```
 
 **Parameters**:
@@ -592,10 +592,10 @@ npx dhti-cli synthea generate --population <n> [--demographics <file>] [--seed <
 
 #### `dhti_upload_synthea`
 
-**CLI Command**: `npx dhti-cli synthea upload`
+**CLI Command**: `dhti-cli synthea upload`
 
 ```bash
-npx dhti-cli synthea upload --path <path> [--fhir <endpoint>]
+dhti-cli synthea upload [--endpoint <endpoint>] [--workdir <dir>]
 ```
 
 **Parameters**:
@@ -607,10 +607,10 @@ npx dhti-cli synthea upload --path <path> [--fhir <endpoint>]
 
 #### `dhti_load_mimic`
 
-**CLI Command**: `npx dhti-cli mimic load`
+**CLI Command**: `dhti-cli mimic [server]`
 
 ```bash
-npx dhti-cli mimic load [--fhir <endpoint>] [--clear]
+dhti-cli mimic <server-url>
 ```
 
 **Parameters**:
@@ -624,10 +624,10 @@ npx dhti-cli mimic load [--fhir <endpoint>] [--clear]
 
 #### `dhti_bootstrap_config`
 
-**CLI Command**: `npx dhti-cli copilot bootstrap`
+**CLI Command**: `dhti-cli docker bootstrap --file <bootstrap.py>`
 
 ```bash
-npx dhti-cli copilot bootstrap --action <action> [--container <name>]
+dhti-cli docker bootstrap --file <bootstrap.py> [--container <name>]
 ```
 
 **Parameters**:
@@ -682,7 +682,7 @@ npx dhti-cli docktor check
 │  │                                                       │  │
 │  │  ┌────────────────────────────────────────────────┐  │  │
 │  │  │         Tool Registration (index.ts)           │  │  │
-│  │  │  • 15 tools registered via defineTool()       │  │  │
+│  │  │  • 23 tools registered via defineTool()       │  │  │
 │  │  │  • Proper schema DSL compliance               │  │  │
 │  │  │  • Mandatory output schemas + renderers       │  │  │
 │  │  └────────────────┬───────────────────────────────┘  │  │
@@ -734,7 +734,7 @@ packages/dsh-dhti/
 │   ├── index.ts              # Plugin entry point, tool registration
 │   └── utils/
 │       ├── command-runner.ts # Safe command execution
-│       ├── dhti-cli-wrapper.ts # DHTI CLI wrapper
+│       ├── dhti-command.ts    # Verified DHTI CLI argument builders
 │       ├── skill-discovery.ts # Repository skill discovery
 │       └── validation.ts     # Input validation
 ├── test/
@@ -795,14 +795,14 @@ packages/dsh-dhti/
    - `skill-discovery.ts`: Repository skill discovery
 
 3. **Tool Registration**
-   - All 15 tools registered with `defineTool`
+   - All 23 tools registered with `defineTool`
    - Proper schema DSL compliance
    - Mandatory output schemas with render functions
 
 ### Phase 2: Tool Execution ✓
 
 1. **DHTI CLI Integration**
-   - All tools execute real `npx dhti-cli` commands
+   - All tools execute real `dhti-cli` commands through the allowlisted command runner
    - No logic reimplemented - thin wrapper pattern
    - Proper flag formatting (boolean, string, array)
 

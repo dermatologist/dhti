@@ -181,10 +181,8 @@ export function parseSkillMetadata(content: string): {
 export async function refreshSkill(skillName: string): Promise<SkillContent | null> {
   console.log(`[SkillLoader] Refreshing skill from GitHub: ${skillName}`)
 
-  // Invalidate cache
-  await skillCache.invalidate(skillName)
+  const staleContent = await skillCache.getStale(skillName)
 
-  // Fetch from GitHub
   const githubContent = await fetchSkillFromGitHub(skillName)
   if (githubContent && isValidSkillContent(githubContent)) {
     await skillCache.set(skillName, githubContent)
@@ -194,6 +192,18 @@ export async function refreshSkill(skillName: string): Promise<SkillContent | nu
       content: githubContent,
       name: skillName,
       source: 'github',
+      timestamp: Date.now(),
+      url: getSkillWebUrl(skillName),
+    }
+  }
+
+  if (staleContent) {
+    await skillCache.set(skillName, staleContent)
+    return {
+      cached: true,
+      content: staleContent,
+      name: skillName,
+      source: 'cache',
       timestamp: Date.now(),
       url: getSkillWebUrl(skillName),
     }
