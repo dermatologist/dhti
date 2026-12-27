@@ -23,6 +23,7 @@ describe('Tool Registration', () => {
     const plugin = await import('../../lib/index.js')
 
     // Create a minimal mock context
+    const names: string[] = []
     const mockTools = {
       register(tool: any) {
         assert.ok(tool.name)
@@ -30,6 +31,7 @@ describe('Tool Registration', () => {
         assert.ok(tool.parameters)
         assert.ok(tool.output)
         assert.ok(typeof tool.execute === 'function')
+        names.push(tool.name)
       },
     }
 
@@ -39,5 +41,30 @@ describe('Tool Registration', () => {
 
     // This should not throw
     assert.doesNotThrow(() => plugin.apply(mockCtx as any))
+    assert.deepStrictEqual(names, [
+      'dhti_create_elixir',
+      'dhti_install_elixir',
+      'dhti_start_elixir',
+      'dhti_install_conch',
+      'dhti_init_conch',
+      'dhti_start_conch',
+      'dhti_add_module',
+      'dhti_start_environment',
+      'dhti_stop_environment',
+      'dhti_build_image',
+      'dhti_generate_synthea',
+      'dhti_upload_synthea',
+      'dhti_load_mimic',
+      'dhti_bootstrap_config',
+      'dhti_doctor',
+      'dhti_get_skill_documentation',
+      'dhti_refresh_skills',
+      'dhti_execute_skill',
+      'dhti_validate_skill_prerequisites',
+      'dhti_list_skills',
+      'dhti_get_workflow_status',
+      'dhti_list_workflows',
+      'dhti_wait_for_workflow',
+    ])
   })
 })

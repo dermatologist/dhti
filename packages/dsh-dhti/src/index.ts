@@ -4,6 +4,15 @@ import {runCommand, type CommandOptions} from './utils/command-runner.js'
 import {loadSkill, loadSkills, refreshSkill, parseSkillMetadata} from './utils/skill-loader.js'
 import {skillCache} from './utils/skill-cache.js'
 import {workflowStateManager} from './utils/workflow-state.js'
+import {
+  buildComposeCommand,
+  buildConchCommand,
+  buildDockerCommand,
+  buildElixirCommand,
+  buildMimicCommand,
+  buildSyntheaCommand,
+  buildDockerBootstrapCommand,
+} from './utils/dhti-command.js'
 
 export const name = 'dsh-dhti'
 export const inject = ['tools']
@@ -85,9 +94,7 @@ function registerElixirTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = ['elixir', 'init', '-f', './dhti/docker-compose.yml', '--name', args.name]
-        if (args.workdir) argsArray.push('--workdir', args.workdir)
-        if (args.dryRun) argsArray.push('--dry-run')
+        const argsArray = buildElixirCommand('init', {name: args.name, workdir, dryRun: args.dryRun})
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -140,20 +147,14 @@ function registerElixirTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = [
-          'elixir',
-          'install',
-          '-f',
-          './dhti/docker-compose.yml',
-          '--name',
-          args.name,
-          '--git',
-          args.source,
-        ]
-        if (args.branch) argsArray.push('--branch', args.branch)
-        if (args.subdirectory && args.subdirectory !== 'none') argsArray.push('--subdirectory', args.subdirectory)
-        if (args.workdir) argsArray.push('--workdir', args.workdir)
-        if (args.dryRun) argsArray.push('--dry-run')
+        const argsArray = buildElixirCommand('install', {
+          name: args.name,
+          git: args.source,
+          branch: args.branch,
+          subdirectory: args.subdirectory,
+          workdir,
+          dryRun: args.dryRun,
+        })
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -196,10 +197,12 @@ function registerElixirTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = ['elixir', 'start', '-f', './dhti/docker-compose.yml', '--name', args.name]
-        if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
-        if (args.workdir) argsArray.push('--workdir', args.workdir)
-        if (args.dryRun) argsArray.push('--dry-run')
+        const argsArray = buildElixirCommand('start', {
+          name: args.name,
+          fhirEndpoint: args.fhirEndpoint,
+          workdir,
+          dryRun: args.dryRun,
+        })
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -245,19 +248,13 @@ function registerConchTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = [
-          'conch',
-          'install',
-          '-f',
-          './dhti/docker-compose.yml',
-          '--name',
-          args.name,
-          '--git',
-          args.source,
-        ]
-        if (args.branch) argsArray.push('--branch', args.branch)
-        if (args.workdir) argsArray.push('--workdir', args.workdir)
-        if (args.dryRun) argsArray.push('--dry-run')
+        const argsArray = buildConchCommand('install', {
+          name: args.name,
+          git: args.source,
+          branch: args.branch,
+          workdir,
+          dryRun: args.dryRun,
+        })
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -298,9 +295,7 @@ function registerConchTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = ['conch', 'init', '-f', './dhti/docker-compose.yml', '--name', args.name]
-        if (args.workdir) argsArray.push('--workdir', args.workdir)
-        if (args.dryRun) argsArray.push('--dry-run')
+        const argsArray = buildConchCommand('init', {name: args.name, workdir, dryRun: args.dryRun})
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -343,10 +338,12 @@ function registerConchTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = args.workdir || process.cwd()
-        const argsArray = ['conch', 'start', '-f', './dhti/docker-compose.yml', '--name', args.name]
-        if (args.workdir) argsArray.push('--workdir', args.workdir)
-        if (args.sources) argsArray.push('--sources', args.sources)
-        if (args.dryRun) argsArray.push('--dry-run')
+        const argsArray = buildConchCommand('start', {
+          name: args.name,
+          workdir,
+          sources: args.sources,
+          dryRun: args.dryRun,
+        })
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -417,12 +414,7 @@ function registerEnvironmentTools(ctx: Context) {
           return {success: false, message: 'No modules selected to add'}
         }
 
-        // Build args array with -m flag for each module
-        const argsArray = ['compose', 'add', '-f', './dhti/docker-compose.yml']
-        for (const module of enabledModules) {
-          argsArray.push('-m', module)
-        }
-        if (args.dryRun) argsArray.push('--dry-run')
+        const argsArray = buildComposeCommand(enabledModules, './dhti/docker-compose.yml', args.dryRun)
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -464,8 +456,12 @@ function registerEnvironmentTools(ctx: Context) {
       async execute(args: any) {
         const workdir = process.cwd()
         const composeFile = args.composeFile || './dhti/docker-compose.yml'
-        const argsArray = ['docker', 'up', '-f', composeFile]
-        if (args.dryRun) argsArray.push('--dry-run')
+        const argsArray = buildDockerCommand({
+          composeFile,
+          path: workdir,
+          up: true,
+          dryRun: args.dryRun,
+        })
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -488,7 +484,6 @@ function registerEnvironmentTools(ctx: Context) {
         '⚠️ Uses dhti-cli exclusively. Stop and remove the Docker Compose stack. Use this to cleanly shut down all DHTI services. Part of the `start-dhti` workflow - used for environment cleanup.',
       parameters: {
         composeFile: {type: 'string', description: 'Path to docker-compose.yml file'},
-        removeVolumes: {type: 'boolean', description: 'Also remove data volumes'},
         dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
@@ -506,10 +501,13 @@ function registerEnvironmentTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const argsArray = ['docker', 'down', '-f', './dhti/docker-compose.yml']
-        if (args.composeFile) argsArray.push('--file', args.composeFile)
-        if (args.removeVolumes) argsArray.push('--volumes')
-        if (args.dryRun) argsArray.push('--dry-run')
+        const composeFile = args.composeFile || './dhti/docker-compose.yml'
+        const argsArray = buildDockerCommand({
+          composeFile,
+          path: workdir,
+          down: true,
+          dryRun: args.dryRun,
+        })
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -534,7 +532,6 @@ function registerEnvironmentTools(ctx: Context) {
         path: {type: 'string', description: 'Path to build context', required: true},
         type: {type: 'string', description: 'Type: elixir or conch', required: true},
         name: {type: 'string', description: 'Image name', required: true},
-        tag: {type: 'string', description: 'Image tag (default: latest)'},
         dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
@@ -553,20 +550,13 @@ function registerEnvironmentTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const argsArray = [
-          'docker',
-          'build',
-          '-f',
-          './dhti/docker-compose.yml',
-          '--path',
-          args.path,
-          '--type',
-          args.type,
-          '--name',
-          args.name,
-        ]
-        if (args.tag) argsArray.push('--tag', args.tag)
-        if (args.dryRun) argsArray.push('--dry-run')
+        const argsArray = buildDockerCommand({
+          composeFile: './dhti/docker-compose.yml',
+          path: args.path,
+          type: args.type,
+          name: args.name,
+          dryRun: args.dryRun,
+        })
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -592,9 +582,7 @@ function registerDataTools(ctx: Context) {
         '⚠️ Uses dhti-cli exclusively. Generate synthetic patient data using Synthea. Use this to create realistic but fake patient records for testing.',
       parameters: {
         population: {type: 'integer', description: 'Number of patients to generate (1-100000)', required: true},
-        demographics: {type: 'string', description: 'Demographics file path'},
         seed: {type: 'integer', description: 'Random seed for reproducibility'},
-        outputDir: {type: 'string', description: 'Output directory for generated data'},
         dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
@@ -615,19 +603,13 @@ function registerDataTools(ctx: Context) {
         ],
       },
       async execute(args: any) {
-        const workdir = process.cwd()
-        const argsArray = [
-          'synthea',
-          'generate',
-          '-f',
-          './dhti/docker-compose.yml',
-          '--population',
-          args.population.toString(),
-        ]
-        if (args.demographics) argsArray.push('--demographics', args.demographics)
-        if (args.seed) argsArray.push('--seed', args.seed.toString())
-        if (args.outputDir) argsArray.push('--output', args.outputDir)
-        if (args.dryRun) argsArray.push('--dry-run')
+        const workdir = args.outputDir || process.cwd()
+        const argsArray = buildSyntheaCommand('generate', {
+          population: args.population,
+          seed: args.seed,
+          workdir,
+          dryRun: args.dryRun,
+        })
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -672,10 +654,12 @@ function registerDataTools(ctx: Context) {
         ],
       },
       async execute(args: any) {
-        const workdir = process.cwd()
-        const argsArray = ['synthea', 'upload', '-f', './dhti/docker-compose.yml', '--path', args.dataPath]
-        if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
-        if (args.dryRun) argsArray.push('--dry-run')
+        const workdir = args.dataPath
+        const argsArray = buildSyntheaCommand('upload', {
+          endpoint: args.fhirEndpoint,
+          workdir,
+          dryRun: args.dryRun,
+        })
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -699,7 +683,6 @@ function registerDataTools(ctx: Context) {
         '⚠️ Uses dhti-cli exclusively. Load MIMIC-IV Demo dataset into a FHIR server. MIMIC-IV is a realistic critical care dataset for research and testing.',
       parameters: {
         fhirEndpoint: {type: 'string', description: 'FHIR server endpoint URL'},
-        clearExisting: {type: 'boolean', description: 'Clear existing data before loading'},
         dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
       output: {
@@ -717,10 +700,10 @@ function registerDataTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const argsArray = ['mimic', 'load', '-f', './dhti/docker-compose.yml']
-        if (args.fhirEndpoint) argsArray.push('--fhir', args.fhirEndpoint)
-        if (args.clearExisting) argsArray.push('--clear')
-        if (args.dryRun) argsArray.push('--dry-run')
+        const argsArray = buildMimicCommand({
+          server: args.fhirEndpoint || 'http://localhost/fhir/$import',
+          dryRun: args.dryRun,
+        })
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -744,7 +727,6 @@ function registerUtilityTools(ctx: Context) {
       description:
         '⚠️ Uses dhti-cli exclusively. Manage bootstrap.py configuration for LangServe. Use this to update LangServe service configuration and dependencies.',
       parameters: {
-        action: {type: 'string', description: 'Action: sync, update, or create', required: true},
         container: {type: 'string', description: 'Container name to copy bootstrap to'},
         dryRun: {type: 'boolean', description: 'Show what would be done without making changes'},
       },
@@ -763,9 +745,7 @@ function registerUtilityTools(ctx: Context) {
       },
       async execute(args: any) {
         const workdir = process.cwd()
-        const argsArray = ['copilot', 'bootstrap', '-f', './dhti/docker-compose.yml', '--action', args.action]
-        if (args.container) argsArray.push('--container', args.container)
-        if (args.dryRun) argsArray.push('--dry-run')
+        const argsArray = buildDockerBootstrapCommand('./bootstrap.py', args.container, args.dryRun)
 
         const result = await runCommand('dhti-cli', argsArray, {
           cwd: workdir,
@@ -848,13 +828,16 @@ function registerUtilityTools(ctx: Context) {
           checks.push({name: 'Docker', status: 'FAILED', message: err.message || 'Unknown error'})
         }
 
-        // Check Docker Compose
+        // Check Docker Compose v2, then fall back to legacy docker-compose
         try {
-          const composeResult = await runCommand('docker-compose', ['--version'], {cwd: workdir, timeout: 5000})
+          let composeResult = await runCommand('docker', ['compose', 'version'], {cwd: workdir, timeout: 5000})
+          if (!composeResult.success) {
+            composeResult = await runCommand('docker-compose', ['--version'], {cwd: workdir, timeout: 5000})
+          }
           checks.push({
             name: 'Docker Compose',
             status: composeResult.success ? `OK (${composeResult.output?.trim()})` : 'FAILED',
-            message: composeResult.error || 'Check passed',
+            message: composeResult.error || 'Install Docker Compose v2 or docker-compose',
           })
         } catch (err: any) {
           checks.push({name: 'Docker Compose', status: 'FAILED', message: err.message || 'Unknown error'})
@@ -875,7 +858,10 @@ function registerUtilityTools(ctx: Context) {
         // Check running services if requested
         if (args.checkServices) {
           try {
-            const servicesResult = await runCommand('docker-compose', ['ps'], {cwd: workdir, timeout: 10000})
+            let servicesResult = await runCommand('docker', ['compose', 'ps'], {cwd: workdir, timeout: 10000})
+            if (!servicesResult.success) {
+              servicesResult = await runCommand('docker-compose', ['ps'], {cwd: workdir, timeout: 10000})
+            }
             checks.push({
               name: 'Running Services',
               status: servicesResult.success ? 'OK' : 'NO_SERVICES',
@@ -1062,7 +1048,7 @@ function registerSkillTools(ctx: Context) {
     defineTool({
       name: 'dhti_execute_skill',
       description:
-        'Execute a multi-step skill workflow. Use this to orchestrate complex tasks like creating an elixir or conch with full workflow guidance.',
+        'Create a tracked multi-step plan for a DHTI skill. Use this to organize complex tasks like creating an elixir or conch; workflow steps remain pending until an implementation phase completes them.',
       parameters: {
         skillName: {
           type: 'string',
@@ -1094,8 +1080,8 @@ function registerSkillTools(ctx: Context) {
           {
             type: 'text',
             text: value.success
-              ? `✓ Started workflow ${value.workflowId} for ${value.skillName}\nPhase: ${value.phase}\nProgress: ${value.progress}%`
-              : `✗ Failed to start workflow: ${value.status}`,
+              ? `✓ Created workflow plan ${value.workflowId} for ${value.skillName}\nPhase: ${value.phase}\nProgress: ${value.progress}% (pending)`
+              : `✗ Failed to create workflow plan: ${value.status}`,
           },
         ],
       },
@@ -1192,7 +1178,6 @@ function registerSkillTools(ctx: Context) {
         },
       },
       async execute(args: any) {
-        // Load skill to get requirements
         const skill = await loadSkill(args.skillName)
         if (!skill) {
           return {
@@ -1203,29 +1188,50 @@ function registerSkillTools(ctx: Context) {
           }
         }
 
-        // Basic prerequisite checks based on skill type
-        const checks = []
+        const workdir = process.cwd()
+        const checks: Array<{name: string; status: string; message?: string}> = []
+
+        const node = await runCommand('node', ['--version'], {cwd: workdir, timeout: 5000})
+        checks.push({
+          name: 'Node.js',
+          status: node.success ? 'OK' : 'MISSING',
+          message: node.success ? node.output?.trim() : 'Required for DHTI CLI and package scaffolding',
+        })
 
         if (args.skillName === 'elixir-generator') {
-          checks.push({name: 'Node.js', status: '✓ OK', message: 'Required for scaffolding'})
-          checks.push({name: 'Python', status: '✓ OK', message: 'Required for LangServe backend'})
-          checks.push({name: 'Docker', status: '✓ OK', message: 'Required for containerization'})
-        } else if (args.skillName === 'conch-generator') {
-          checks.push({name: 'Node.js', status: '✓ OK', message: 'Required for React build'})
-          checks.push({name: 'Docker', status: '✓ OK', message: 'Required for OpenMRS'})
-        } else if (args.skillName === 'start-dhti') {
-          checks.push({name: 'Docker', status: '✓ OK', message: 'Required for all services'})
-          checks.push({name: 'Docker Compose', status: '✓ OK', message: 'Required for orchestration'})
+          const python = await runCommand('python3', ['--version'], {cwd: workdir, timeout: 5000})
+          checks.push({
+            name: 'Python',
+            status: python.success ? 'OK' : 'MISSING',
+            message: python.success ? python.output?.trim() : 'Required for LangServe backend development',
+          })
         }
 
-        // In a real implementation, these would actually check the environment
-        // For now, we assume all checks pass
+        const docker = await runCommand('docker', ['--version'], {cwd: workdir, timeout: 5000})
+        checks.push({
+          name: 'Docker',
+          status: docker.success ? 'OK' : 'MISSING',
+          message: docker.success ? docker.output?.trim() : 'Required to build or start DHTI services',
+        })
 
+        if (args.skillName === 'start-dhti' || args.skillName === 'conch-generator') {
+          let compose = await runCommand('docker', ['compose', 'version'], {cwd: workdir, timeout: 5000})
+          if (!compose.success) {
+            compose = await runCommand('docker-compose', ['--version'], {cwd: workdir, timeout: 5000})
+          }
+          checks.push({
+            name: 'Docker Compose',
+            status: compose.success ? 'OK' : 'MISSING',
+            message: compose.success ? compose.output?.trim() : 'Required for the DHTI environment',
+          })
+        }
+
+        const canProceed = checks.every((check) => check.status === 'OK')
         return {
-          success: true,
+          success: canProceed,
           skillName: args.skillName,
           checks,
-          canProceed: true,
+          canProceed,
         }
       },
     }),

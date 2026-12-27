@@ -77,42 +77,13 @@ function getTimeoutForCommand(command: string, args: string[], override?: number
  */
 async function ensureDhtiCliInstalled(cwd: string): Promise<boolean> {
   try {
-    // Check if package.json exists
-    try {
-      await execFileAsync('test', ['-f', 'package.json'], {
-        cwd,
-      })
-      // test command succeeded, package.json exists
-    } catch {
-      // test command failed, package.json doesn't exist, initialize npm
-      await execFileAsync('npm', ['init', '-y'], {
-        cwd,
-        timeout: 30000,
-      })
-    }
-
-    // Create local npm cache and prefix directories
-    await execFileAsync('mkdir', ['-p', '.npm-cache', '.npm-prefix'], {
+    await execFileAsync('dhti-cli', ['help'], {
       cwd,
       timeout: 10000,
     })
-
-    // Install dhti-cli as dev dependency with local cache and prefix
-    const env = {
-      ...process.env,
-      npm_config_cache: `${cwd}/.npm-cache`,
-      npm_config_prefix: `${cwd}/.npm-prefix`,
-    }
-
-    await execFileAsync('npm', ['install', '-D', 'dhti-cli'], {
-      cwd,
-      timeout: 120000, // 2 minutes for installation
-      env,
-    })
-
     return true
   } catch (error: any) {
-    console.error(`[dsh-dhti] Failed to ensure dhti-cli installation: ${error.message}`)
+    console.error(`[dsh-dhti] dhti-cli is not available: ${error.message}`)
     return false
   }
 }

@@ -78,8 +78,13 @@ export class SkillCache {
     // Check memory cache
     const memoryEntry = this.memoryCache.get(cacheKey)
     if (memoryEntry && !this.isExpired(memoryEntry)) {
-      console.log(`[SkillCache] Memory cache hit for ${skillName}`)
-      return memoryEntry.content
+      if (memoryEntry.hash !== simpleHash(memoryEntry.content)) {
+        console.error(`[SkillCache] Rejected corrupted memory cache for ${skillName}`)
+        this.memoryCache.delete(cacheKey)
+      } else {
+        console.log(`[SkillCache] Memory cache hit for ${skillName}`)
+        return memoryEntry.content
+      }
     }
 
     // Check file cache
@@ -89,15 +94,17 @@ export class SkillCache {
         const fileContent = await fs.readFile(filePath, 'utf8')
         const fileEntry: CacheEntry = JSON.parse(fileContent)
 
-        if (!this.isExpired(fileEntry)) {
+        if (!this.isExpired(fileEntry) && fileEntry.hash === simpleHash(fileEntry.content)) {
           console.log(`[SkillCache] File cache hit for ${skillName}`)
           // Promote to memory cache
           this.memoryCache.set(cacheKey, fileEntry)
           return fileEntry.content
         }
- 
-          console.log(`[SkillCache] File cache expired for ${skillName}`)
-        
+        if (!this.isExpired(fileEntry)) {
+          console.error(`[SkillCache] Rejected corrupted file cache for ${skillName}`)
+        }
+
+        console.log(`[SkillCache] File cache expired for ${skillName}`)
       } catch (error: any) {
         if (error.code !== 'ENOENT') {
           console.error(`[SkillCache] Error reading cache file for ${skillName}:`, error.message)
@@ -116,8 +123,8 @@ export class SkillCache {
     memorySize: number
     skills: string[]
   } {
-    const memorySkills = [...this.memoryCache.keys()].map((key) => 
-       key.split('-').slice(0, -1).join('-') // Remove branch suffix
+    const memorySkills = [...this.memoryCache.keys()].map(
+      (key) => key.split('-').slice(0, -1).join('-'), // Remove branch suffix
     )
 
     let fileSkills: string[] = []
@@ -175,7 +182,9 @@ export class SkillCache {
       try {
         await fs.mkdir(this.cacheDir, {recursive: true})
         const filePath = this.getCacheFilePath(skillName)
-        await fs.writeFile(filePath, JSON.stringify(entry, null, 2))
+        const tempFilePath = `${filePath}.tmp`
+        await fs.writeFile(tempFilePath, JSON.stringify(entry, null, 2))
+        await fs.rename(tempFilePath, filePath)
         console.log(`[SkillCache] Cached ${skillName} to disk (${content.length} bytes)`)
       } catch (error: any) {
         console.error(`[SkillCache] Error writing cache file for ${skillName}:`, error.message)
@@ -187,19 +196,41 @@ export class SkillCache {
    * Get file path for cached skill
    */
   private getCacheFilePath(skillName: string): string {
-    return path.join(this.cacheDir, `${skillName}-${GITHUB_BRANCH}.md`)
+    const encodedSkill = encodeURIComponent(skillName)
+    const encodedBranch = encodeURIComponent(GITHUB_BRANCH)
+    return path.join(this.cacheDir, `${encodedSkill}-${encodedBranch}.md`)
   }
 
   /**
    * Get cache key for a skill
    */
   private getCacheKey(skillName: string): string {
-    return `${skillName}-${GITHUB_BRANCH}`
+    return `${encodeURIComponent(skillName)}-${encodeURIComponent(GITHUB_BRANCH)}`
   }
 
   /**
    * Check if cache entry is expired
    */
+  async getStale(skillName: string): Promise<null | string> {
+    const cacheKey = this.getCacheKey(skillName)
+    const memoryEntry = this.memoryCache.get(cacheKey)
+    if (memoryEntry && memoryEntry.hash === simpleHash(memoryEntry.content)) {
+      return memoryEntry.content
+    }
+
+    if (this.enableFileCache) {
+      try {
+        const fileContent = await fs.readFile(this.getCacheFilePath(skillName), 'utf8')
+        const fileEntry: CacheEntry = JSON.parse(fileContent)
+        if (fileEntry.hash === simpleHash(fileEntry.content)) return fileEntry.content
+      } catch {
+        return null
+      }
+    }
+
+    return null
+  }
+
   private isExpired(entry: CacheEntry): boolean {
     return Date.now() - entry.timestamp > this.ttlMs
   }
