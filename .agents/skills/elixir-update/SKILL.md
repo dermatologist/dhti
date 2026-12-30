@@ -1,7 +1,7 @@
 ---
 name: elixir-update
 description: >
-  Updates existing DHTI elixir projects with new functionality or modifications. Guides agents through understanding existing code, implementing changes, testing, and documentation updates for LangServe-based backend services.
+  Update an existing DHTI elixir's chain, bootstrap, dependencies, CDS Hooks, FHIR configuration, tests, or Docker package behavior. Use for elixir source fixes and rebuild decisions.
 license: Apache-2.0
 compatibility: Requires Python 3.10+, Node.js >= 18, and Docker. Compatible with Linux, macOS, and Windows environments.
 metadata:
@@ -29,7 +29,7 @@ Modifies existing LangServe-based backend services with new features, bug fixes,
 ## Inputs & Prerequisites
 
 - **Required:**
-  - Project initialized with docker-compose.yml and workspace directory available. If not, use a subagent with `dhti-init` skill first.
+  - Project initialized with a writable workspace and Compose file. Follow [PREFLIGHT.md](../dhti-init/PREFLIGHT.md); use `dhti-init` first if missing.
   - Verify that dhti-cli is installed and accessible (`npx --no-install dhti-cli --help`). If not, use a subagent with `dhti-init` skill first.
   - Existing elixir name and location (`workspace/dhti-elixir/packages/<<name>>/`)
   - Clear user specification for the changes or updates needed
@@ -95,7 +95,7 @@ Follow these steps in order:
    ```bash
    cd workspace/dhti-elixir/packages/<<name>>
    uv sync --dev
-   uv run pytest --cov=dhti_elixir_<<name>>
+   uv run pytest --cov=dhti_elixir_<route-slug>
    ```
 
 8. **Update Documentation:**
@@ -115,7 +115,10 @@ Follow these steps in order:
 
 ## Guardrails & Gotchas
 
-- **Scope Boundary:** Work ONLY within `workspace/dhti-elixir/packages/<<name>>/` unless explicitly permitted by user.
+- **Scope Boundary:** Work ONLY within the resolved elixir package and runtime paths unless explicitly permitted by the user.
+- **Naming:** Route names and DI keys use the normalized underscore slug: `<route>_cds_hook_discovery`; distribution and module names are separate values.
+- **Bootstrap precedence:** Package bootstrap runs before shared `app/bootstrap.py`, so shared bootstrap may overwrite FHIR, LLM, prompt, and discovery values.
+- **Update mode:** Source-only changes use `elixir dev`; `pyproject.toml`, dependencies, Dockerfile, or layout changes require image rebuild.
 - **Elixir Must Exist:** Verify elixir exists before attempting modifications. If not, use `elixir-generator` skill.
 - **Preserve Existing Functionality:** Ensure changes don't break existing features. Run all tests.
 - **Single Responsibility:** If changes are too large or complex, suggest splitting into multiple elixirs.

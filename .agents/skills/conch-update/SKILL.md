@@ -31,7 +31,8 @@ Modifies existing OpenMRS ESM microfrontends with new features, bug fixes, or en
 ## Inputs & Prerequisites
 
 - **Required:**
-  - Existing conch package in `workspace/openmrs-esm-dhti/packages/esm-dhti-<<name>>/` or similar location
+  - Existing conch package in a resolved writable workdir, typically `<WORKDIR>/openmrs-esm-dhti/packages/esm-dhti-<<name>>/`
+  - Apply [PREFLIGHT.md](../dhti-init/PREFLIGHT.md) before any command that resolves or starts a conch workspace
   - Clear specification of changes needed (feature addition, bug fix, enhancement)
   - Node.js >= 18.0.0 installed (`node --version`)
   - npm package manager available

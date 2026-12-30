@@ -85,7 +85,7 @@ Common issues:
 1. **Docker containers fail to start**:
    - Check Docker is running: `docker ps`
    - Verify port availability (80, 8001, 8002, 8003, 9001, 8080)
-   - Check Docker logs: `docker compose -f ~/dhti/docker-compose.yml logs <service-name>`
+   - Check Docker logs: `docker compose -f "$COMPOSE_FILE" logs <service-name>`
 
 2. **Elixir installation fails**:
    - Verify the absolute path exists and is accessible
@@ -107,11 +107,11 @@ Common issues:
 To stop and remove all containers:
 
 ```bash
-npx dhti-cli docker -d
+npx dhti-cli docker -f "$COMPOSE_FILE" -d
 ```
 
 Restart with:
 
 ```bash
-npx dhti-cli docker -u
+npx dhti-cli docker -f "$COMPOSE_FILE" -u
 ```

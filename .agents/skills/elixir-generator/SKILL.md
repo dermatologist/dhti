@@ -1,7 +1,7 @@
 ---
 name: elixir-generator
 description: >
-  Generates new DHTI elixir projects with LangServe-based backend services. Guides agents through environment setup, project scaffolding, reference implementation study, and elixir functionality implementation for GenAI and FHIR integration.
+  Generate a new DHTI elixir, scaffold a LangServe package, or implement CDS Hooks and FHIR integration. Use for new elixir routes, Python package setup, naming contract changes, and Docker-ready elixir services.
 license: Apache-2.0
 compatibility: Requires Python 3.10+, Node.js >= 18, and Docker. Compatible with Linux, macOS, and Windows environments.
 metadata:
@@ -25,7 +25,7 @@ Creates LangServe-based backend services with FHIR integration for clinical deci
 ## Inputs & Prerequisites
 
 - **Required:**
-  - Project initialized with docker-compose.yml and workspace directory available. If not use a subagent to use `dhti-init` skill first.
+  - Project initialized with a writable workspace and Compose file. Follow [the DHTI preflight](../dhti-init/PREFLIGHT.md); use `dhti-init` first if initialization is missing.
   - Verify that dhti-cli is installed and accessible (`npx --no-install dhti-cli --help`). If not use a subagent to use `dhti-init` skill first.
   - If the request is to modify an existing elixir, use the `elixir-update` skill instead of this one.
   - Clear user specification for the elixir functionality
@@ -47,30 +47,31 @@ Follow these steps in order:
    - Whether FHIR integration is required
    - If CDS Hooks integration is needed and which hook type
 
-2. **Choose Elixir Name:** Decide on a simple but unique name (e.g., glycemic, heart_rate, skin_tone).
+2. **Choose Elixir Name:** Decide on a simple route slug. Preserve three separate values:
+   - Requested/package name may contain hyphens.
+   - Route slug is the requested name with `-` replaced by `_`.
+   - Distribution name and module directory must match the package source key used by UV.
 
 3. **Verify Prerequisites:**
    - Check Python 3.10+ is installed
    - Verify Docker is running
    - Confirm `dhti-cli` is accessible (`npx --no-install dhti-cli --help` or `dhti-cli --version`)
-   - For sandboxed environments, install locally:
-     ```bash
-     npm_config_cache="$PWD/.npm-cache" npm install -D dhti-cli
-     ```
+   - Apply [PREFLIGHT.md](../dhti-init/PREFLIGHT.md) and use its explicit `WORKDIR`, `COMPOSE_FILE`, cache, and Docker config values.
 
 4. **Scaffold Project:**
    - Dry-run first (recommended):
      ```bash
-     npx --no-install dhti-cli elixir init -w workspace -n <<name>> --dry-run
+     npm_config_cache="$NPM_CONFIG_CACHE" npx --no-install dhti-cli elixir init -w "$WORKDIR" -n <<route-slug>> --dry-run
      ```
    - Execute scaffolding:
      ```bash
-     npx --no-install dhti-cli elixir init -w workspace -n <<name>>
+     npm_config_cache="$NPM_CONFIG_CACHE" npx --no-install dhti-cli elixir init -w "$WORKDIR" -n <<route-slug>>
      ```
 
 5. **Adapt Starter Implementation:**
-   - Rename package directory from `dhti_elixir_starter` to `dhti_elixir_<<name>>`
-   - Replace "starter" with chosen name in:
+   - Rename the starter package directory to `src/dhti_elixir_<route-slug>/`.
+   - Make the route slug and package directory explicit before editing imports.
+   - Replace "starter" consistently in:
      - Package directory name
      - `pyproject.toml` package name
      - Import statements
@@ -122,7 +123,7 @@ Follow these steps in order:
   ```
 - Configure CDS Hooks only if needed (use appropriate hook type):
   ```python
-  di["cds_hook_discovery"] = {
+  di["<route-slug>_cds_hook_discovery"] = {
       "services": [{
           "id": "dhti-service",
           "hook": "order-select",  # or patient-view, medication-prescribe, etc.
@@ -141,8 +142,15 @@ Follow these steps in order:
     - Make configuration overridable via environment variables
     - Implement robust error handling
     - Ensure testability with mocks
+    - Read `FHIR_BASE_URL` from the environment and set `di["fhir_base_url"]` in package bootstrap
+    - Shared `app/bootstrap.py` loads after package bootstraps and may overwrite `fhir_base_url`, LLMs, prompts, and discovery values
 
-12. **Update Dependencies:**
+12. **Validate Package Layout and Dependencies:**
+    - Confirm `$ELIXIR_TEMPLATE/packages/<package-dir>/pyproject.toml` exists.
+    - Confirm `src/dhti_elixir_<route-slug>/` exists and imports resolve.
+    - Inspect `[project].name`, `[tool.uv.sources]`, and the dependency entry inserted by `elixir install`.
+    - Run `cd "$ELIXIR_ROOT" && uv lock --locked && uv sync --no-dev && uv run python -c "import dhti_elixir_<route-slug>; print('ok')"`.
+    - Rebuild when `pyproject.toml`, dependencies, Dockerfile, or package layout changes.
     - Add new packages to `pyproject.toml` only when necessary
     - Ensure version compatibility
     - Verify import paths are correct
@@ -155,7 +163,7 @@ Follow these steps in order:
     - Run tests:
       ```bash
       uv sync --dev
-      uv run pytest --cov=dhti_elixir_<<name>>
+      uv run pytest --cov=dhti_elixir_<route-slug>
       ```
 
 14. **Update README.md:**
@@ -173,6 +181,16 @@ Follow these steps in order:
     - Check all imports resolve
     - Ensure tests pass
     - Update TODO list with completed tasks
+
+## Troubleshooting
+
+- EROFS/npm cache: set `npm_config_cache="$NPM_CONFIG_CACHE"` and rerun; verify both the workspace and cache are writable.
+- `degit` failure: verify Git/network access, retry with the scoped cache, then clone the template directly and remove `.git` if needed.
+- Distribution or module import failure: compare `[project].name`, `[tool.uv.sources]`, the dependency key, and `src/dhti_elixir_<route-slug>/`.
+- Package missing during Docker build: verify the build context is `$ELIXIR_ROOT` and the package source exists before `uv sync`.
+- CDS service absent: verify `<route-slug>_cds_hook_discovery`, package bootstrap imports, and shared bootstrap precedence.
+- FHIR remains on the default: inspect Compose environment, container environment, `di["fhir_base_url"]`, and the target endpoint.
+- Changes do not appear: use dev sync for source-only changes; rebuild for metadata, dependency, Dockerfile, or layout changes.
 
 ## Guardrails & Gotchas
 
@@ -216,12 +234,15 @@ Return the result using this exact structure:
 
 Before finishing, verify:
 
+- [ ] Preflight resolved explicit writable paths, cache, and Docker config
+- [ ] Route slug, distribution name, module directory, UV source, and package directory are consistent
 - [ ] Elixir focuses on a single function
 - [ ] Existing elixirs were checked for reuse opportunities
 - [ ] chain.py implements DhtiChain with proper \_call method
 - [ ] bootstrap.py configures DI with FakeListLLM defaults
 - [ ] FHIR integration uses utilities from dhti-elixir-base (if needed)
-- [ ] CDS Hooks configured with appropriate hook type (if needed)
+- [ ] CDS Hooks use `<route-slug>_cds_hook_discovery` with the appropriate hook type (if needed)
+- [ ] FHIR propagates through Compose environment, container, DI, and a verified endpoint (if needed)
 - [ ] Unit tests written and passing
 - [ ] README.md documents purpose, usage, and dependencies
 - [ ] No PHI or secrets logged
