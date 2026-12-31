@@ -5,7 +5,7 @@
 /** Docker Compose service configuration */
 export interface DockerComposeService {
   image?: string
-  environment?: (string | Record<string, string>)[]
+  environment?: (string | Record<string, string>)[] | Record<string, null | number | string | boolean>
   pull_policy?: string
   ports?: (string | number)[]
   volumes?: string[]
