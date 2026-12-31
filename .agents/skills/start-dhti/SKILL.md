@@ -1,7 +1,7 @@
 ---
 name: start-dhti
 description: >
-  Orchestrates DHTI infrastructure, elixirs, and conches using the DHTI CLI and Docker. Installs and starts development environments for testing and prototyping GenAI healthcare applications.
+  Start or rebuild DHTI infrastructure, elixirs, conches, CDS Hooks, FHIR, or OpenMRS environments. Use for Compose orchestration, Docker builds, runtime health checks, dev sync, and diagnosing start failures.
 license: Apache-2.0
 compatibility: Requires Node.js >= 18.0.0, npm, and Docker. Compatible with Linux, macOS, and Windows environments.
 metadata:
@@ -33,13 +33,13 @@ Installs and starts development environments for testing and prototyping GenAI h
 
 - **Required:**
   - Project initialized with docker-compose.yml (use `dhti-init` skill if not)
-  - Elixir package path (if installing elixir): `WORKSPACE/dhti-elixir/packages/<name>/`
+  - Elixir package path (if installing elixir): `$ELIXIR_SOURCE`, resolved through [PREFLIGHT.md](../dhti-init/PREFLIGHT.md)
   - Conch package path (if installing conch): `WORKSPACE/openmrs-esm-dhti/packages/<name>/`
   - Node.js >= 18.0.0 installed (`node --version`)
   - Docker running (`docker ps`)
   - dhti-cli accessible (`npx --no-install dhti-cli --help`)
 - **Optional:**
-  - Custom compose file path (default: `~/dhti/docker-compose.yml`)
+  - Explicit compose file path derived by [PREFLIGHT.md](../dhti-init/PREFLIGHT.md)
   - Custom image tag (default: `dhti/genai-test:1.0`)
   - Additional modules (ollama, langfuse, redis, neo4j, cqlFhir, mcpFhir, mcpx, docktor)
 - **If missing:**
@@ -49,7 +49,7 @@ Installs and starts development environments for testing and prototyping GenAI h
 
     ```bash
     # Install dhti-cli with scoped cache
-    npm_config_cache="$PWD/.npm-cache" npm install -D dhti-cli
+    npm_config_cache="$NPM_CONFIG_CACHE" npm install -D dhti-cli
 
     # Set up Docker config in workspace (required for Docker builds)
     mkdir -p .docker-tmp
@@ -60,7 +60,7 @@ Installs and starts development environments for testing and prototyping GenAI h
 
 Follow these steps in order:
 
-1. **Verify Prerequisites:**
+1. **Run Preflight:** Apply [PREFLIGHT.md](../dhti-init/PREFLIGHT.md). Establish one absolute `WORKDIR`, `COMPOSE_FILE`, `ELIXIR_ROOT`, and `DOCKER_CONFIG`; never mix them with defaults.
 
    ```bash
    node --version
@@ -83,21 +83,21 @@ Follow these steps in order:
 3. **Run Dry-Run Commands:**
 
    ```bash
-   npx --no-install dhti-cli compose add -m langserve -m openmrs --dry-run
-   npx --no-install dhti-cli elixir install -l <elixir-path> -n <elixir-name> --dry-run
-   npx --no-install dhti-cli conch install -l <conch-path> -n <conch-name> --dry-run
-   npx --no-install dhti-cli docker -n <image-tag> -t elixir --dry-run
-   npx --no-install dhti-cli docker -u --dry-run
+   npx --no-install dhti-cli compose add -f "$COMPOSE_FILE" -m langserve -m openmrs --dry-run
+   npx --no-install dhti-cli elixir install -w "$WORKDIR" -l "$ELIXIR_SOURCE" -n <route-slug> --dry-run
+   npx --no-install dhti-cli conch install -w "$WORKDIR" -l <conch-path> -n <conch-name> --dry-run
+   DOCKER_CONFIG="$DOCKER_CONFIG" npx --no-install dhti-cli docker -f "$COMPOSE_FILE" -n <image-tag> -t elixir "$ELIXIR_ROOT" --dry-run
+   DOCKER_CONFIG="$DOCKER_CONFIG" npx --no-install dhti-cli docker -f "$COMPOSE_FILE" -u --dry-run
    ```
 
 4. **Configure Docker Compose:**
    - For OpenMRS or combined setup:
      ```bash
-     npx --no-install dhti-cli compose add -m langserve -m openmrs
+     npx --no-install dhti-cli compose add -f "$COMPOSE_FILE" -m langserve -m openmrs
      ```
    - For elixir/CDS Hooks-only:
      ```bash
-     npx --no-install dhti-cli compose add -m langserve
+     npx --no-install dhti-cli compose add -f "$COMPOSE_FILE" -m langserve
      ```
    - Add supporting modules as needed:
      - `-m ollama`: local LLM and web UI
@@ -109,19 +109,19 @@ Follow these steps in order:
      - `-m mcpx` or `-m docktor`: MCP/Docktor tooling
    - Verify configuration:
      ```bash
-     npx --no-install dhti-cli compose read
-     docker compose -f ~/dhti/docker-compose.yml config
+     npx --no-install dhti-cli compose read -f "$COMPOSE_FILE"
+     docker compose -f "$COMPOSE_FILE" config
      ```
 
 5. **Install Elixir (if applicable):**
    - Verify package contains `pyproject.toml` and `src/dhti_elixir_<name>/`
    - Install from absolute path:
      ```bash
-     npx --no-install dhti-cli elixir install -l <elixir-path> -n <elixir-name>
+     npx --no-install dhti-cli elixir install -w "$WORKDIR" -l "$ELIXIR_SOURCE" -n <route-slug>
      ```
    - Build and register image (with Docker config for sandboxed environments):
      ```bash
-     DOCKER_CONFIG="$PWD/.docker-tmp" npx --no-install dhti-cli docker -n dhti/genai-test:1.0 -t elixir
+     DOCKER_CONFIG="$DOCKER_CONFIG" npx --no-install dhti-cli docker -f "$COMPOSE_FILE" -n dhti/genai-test:1.0 -t elixir "$ELIXIR_ROOT"
      ```
 
 6. **Install Conch (if applicable):**
@@ -137,7 +137,7 @@ Follow these steps in order:
 7. **Start All Services:**
 
    ```bash
-   npx --no-install dhti-cli docker -u
+   DOCKER_CONFIG="$DOCKER_CONFIG" npx --no-install dhti-cli docker -f "$COMPOSE_FILE" -u
    ```
 
 8. **Start Application Profile:**
@@ -154,25 +154,42 @@ Follow these steps in order:
    - **CDS Hooks Profile:**
 
      ```bash
-     npx --no-install dhti-cli elixir start -n <elixir-name>
+     npm_config_cache="$NPM_CONFIG_CACHE" npx --no-install dhti-cli elixir start -w "$WORKDIR" -n <route-slug>
      ```
 
      - Capture the `Application link` URL and provide to user
 
-9. **Verify Health:**
+9. **Verify CDS and FHIR:**
+   - Verify discovery: `curl --fail http://localhost:8001/langserve/<route-slug>/cds-services`
+   - The discovery key must be `<route-slug>_cds_hook_discovery`; a generic or full-module-name key is wrong unless the route is actually that name.
+   - For FHIR, set `-f <url>` on `elixir start` or set `langserve.environment.FHIR_BASE_URL` in Compose, then restart LangServe.
+   - Inspect `docker inspect dhti-langserve-1` or `docker compose exec langserve env` for `FHIR_BASE_URL`.
+   - Accept success only after Compose, container, `di["fhir_base_url"]`, and a non-sensitive metadata/resource request agree.
+   - The shared bootstrap loads after package bootstrap and may overwrite package values; do not report success unless runtime behavior reflects the intended configuration.
 
-   ```bash
-   curl --fail --retry 30 --retry-delay 2 http://localhost:8001/docs
-   curl --fail --retry 30 --retry-delay 2 http://localhost:8003/openmrs/spa/
-   docker compose -f ~/dhti/docker-compose.yml ps
-   ```
+10. **Verify Health:**
 
-   - Report success only after endpoints respond and containers are healthy
+```bash
+curl --fail --retry 30 --retry-delay 2 http://localhost:8001/docs
+curl --fail --retry 30 --retry-delay 2 http://localhost:8001/langserve/<route-slug>/cds-services
+curl --fail --retry 30 --retry-delay 2 http://localhost:8003/openmrs/spa/
+docker compose -f "$COMPOSE_FILE" ps
+```
 
-10. **Development Sync (optional):**
-    - Elixir dev sync (for code changes without dependency updates):
+- Report success only after endpoints respond and containers are healthy
+
+11. **Choose Update Mode:**
+
+| Change                                                        | Action                                                                        |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Python source module                                          | `elixir dev`                                                                  |
+| Package `bootstrap.py` only                                   | Copy the bootstrap to the container, or rebuild if package changes require it |
+| `pyproject.toml`, dependencies, Dockerfile, or package layout | Rebuild the elixir image                                                      |
+| Conch source                                                  | Rebuild the conch image; no conch dev command exists                          |
+
+    - Elixir source module changes use dev sync:
       ```bash
-      npx --no-install dhti-cli elixir dev -d <elixir-path> -n <elixir-name> -c dhti-langserve-1
+      npx --no-install dhti-cli elixir dev -w "$WORKDIR" -d <elixir-path> -n <route-slug> -c dhti-langserve-1
       ```
     - Update runtime bootstrap:
       ```bash
@@ -180,17 +197,30 @@ Follow these steps in order:
       ```
     - For conch changes, rebuild image (with Docker config for sandboxed environments):
       ```bash
-      DOCKER_CONFIG="$PWD/.docker-tmp" npx --no-install dhti-cli docker -n <image-tag> -t conch
+      DOCKER_CONFIG="$DOCKER_CONFIG" npx --no-install dhti-cli docker -f "$COMPOSE_FILE" -n <image-tag> -t conch
       ```
 
-11. **Cleanup (when needed):**
+12. **Cleanup (when needed):**
 
     ```bash
-    npx --no-install dhti-cli docker -d
+    npx --no-install dhti-cli docker -f "$COMPOSE_FILE" -d
     ```
 
     - Restart with: `npx --no-install dhti-cli docker -u`
     - Removing workdirs or images requires explicit user approval
+
+## Error Interpretation
+
+| Symptom                          | First diagnostic                                                       | Recovery                                                                     |
+| -------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| EROFS/npm cache error            | `test -w "$NPM_CONFIG_CACHE" && test -w "$WORKDIR"`                    | Scope npm cache and Docker config to the workspace                           |
+| `degit` fails                    | Re-run with scoped cache, then verify Git access                       | Clone the template directly and remove `.git` if isolated copy is required   |
+| Distribution not found           | Compare UV project name, dependency key, source key, and build context | Align names and rebuild from `$ELIXIR_ROOT`                                  |
+| Module cannot import             | Inspect `src/dhti_elixir_<route-slug>/` and import statements          | Rename module/imports to the normalized route slug                           |
+| CDS service absent               | Inspect discovery endpoint and runtime bootstrap                       | Use `<route-slug>_cds_hook_discovery` and remove conflicting shared override |
+| FHIR remains on default          | Inspect Compose environment, container environment, and runtime DI     | Set and restart with explicit FHIR configuration                             |
+| Docker build cannot find package | Inspect Dockerfile COPY/RUN order and build context                    | Ensure package source exists before `uv sync`                                |
+| Change does not appear           | Compare image hash and running container source                        | Use dev sync for source only; rebuild for metadata/dependencies/layout       |
 
 ## Guardrails & Gotchas
 
@@ -199,12 +229,12 @@ Follow these steps in order:
 - **Do not use `compose reset`** unless explicitly requested by the user
 - **Verify port availability** before starting services (80, 8001, 8002, 8003, 9001, 8080)
 - **Check Docker is running** before any Docker operations
-- **Set `DOCKER_CONFIG` to workspace folder** for all Docker build operations in sandboxed environments:
+- **Set `DOCKER_CONFIG` to the workspace folder** for all Docker build operations in sandboxed environments:
   - Create `.docker-tmp` directory in workspace: `mkdir -p .docker-tmp`
-  - Use `DOCKER_CONFIG="$PWD/.docker-tmp"` prefix on all Docker build commands
+  - Use `DOCKER_CONFIG="$DOCKER_CONFIG"` prefix on all Docker build commands
   - This keeps Docker CLI config inside the writable workspace boundary
 - **Verify package structure** before installation:
-  - Elixir: `pyproject.toml` and `src/dhti_elixir_<name>/` must exist
+  - Elixir: `pyproject.toml` and `src/dhti_elixir_<route-slug>/` must exist
   - Conch: `package.json` and ESM package structure must exist
 - **Use bounded retries** for health checks, not fixed waits
 - **Report success only after** endpoints respond and containers are healthy
@@ -213,7 +243,7 @@ Follow these steps in order:
 - **Get explicit approval** before destructive operations (removing workdirs, images)
 - **Hyphenated names are normalized** to underscores for routes and dev sync
 - **Current conch install copies** to `<workspace>/<conch-name>`, not `openmrs-esm-dhti/packages/`
-- **No `conch dev` command** exists; rebuild image for conch changes
+- **No `conch dev` command** exists; rebuild the conch image for conch changes
 - **User conversation may provide context** on past work; reuse where possible
 
 ## Output Format
@@ -259,11 +289,18 @@ Provide a structured summary after completion:
 
 Before marking as complete, verify:
 
+- [ ] Preflight resolved one writable `WORKDIR` and one explicit `COMPOSE_FILE`
 - [ ] Prerequisites verified (Node.js, Docker, dhti-cli)
 - [ ] Target profile determined (OpenMRS, CDS Hooks, or infrastructure only)
 - [ ] Dry-run commands executed successfully
 - [ ] Docker Compose configured with correct modules
+- [ ] Elixir package name, route, module, UV source, and DI discovery key verified
+- [ ] Static skill validation confirms explicit `-w`/`-f` usage and no stale-only `~/dhti` assumption
+- [ ] CLI fixture coverage includes explicit workdir, hyphen normalization, and package mismatch diagnostics (if the CLI is changed)
+- [ ] Disposable end-to-end check covers `/docs`, `/langserve/<route-slug>/cds-services`, invoke, dev sync, rebuild, and FHIR propagation when applicable
 - [ ] Elixir installed and image built (if applicable)
+- [ ] CDS discovery endpoint and intended hook verified (if applicable)
+- [ ] FHIR is verified in Compose, container, DI, and target endpoint (if applicable)
 - [ ] Conch installed (if applicable)
 - [ ] All services started with `docker -u`
 - [ ] Application profile started (OpenMRS or CDS Hooks)

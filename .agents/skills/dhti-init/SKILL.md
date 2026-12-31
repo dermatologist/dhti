@@ -25,24 +25,25 @@ The starting point for all DHTI based tasks setting up the project folder struct
 
 ## Inputs & Prerequisites
 
-- Confirm that a directory path with write permissions is provided for project initialization as part of the context.
-- If missing, ask the user for a directory path before running any commands.
+- Confirm that a writable directory path is provided for project initialization.
+- Derive `WORKDIR` and `COMPOSE_FILE` using [PREFLIGHT.md](PREFLIGHT.md).
+- If a path is missing, ask the user for a writable path before running any commands.
 
 ## Workflow
 
 Follow these steps in order:
 
-1. **Inspect Context:** Read dhti/docker-compose.yml directory using relative paths from the project root.
-2. **Check for Existing Files:** If `docker-compose.yml` or other critical files exist, prompt the user to confirm overwriting or merging changes.
-3. **Check if dhti-cli is Installed:** Verify that `dhti-cli` is installed and accessible in the environment. (e.g. `npx --no-install dhti-cli --help` or `dhti-cli --help` should return usage information.)
-4. **Install dhti-cli (If Needed):** If not installed, use the scoped installation pattern to avoid sandbox issues:
+1. **Run Preflight:** Apply [PREFLIGHT.md](PREFLIGHT.md), establish an absolute `WORKDIR` and `COMPOSE_FILE`, and verify writable npm/Docker directories.
+2. **Check for Existing Files:** If `$COMPOSE_FILE` or other critical files exist, confirm whether to overwrite or merge before changes.
+3. **Check if dhti-cli is Installed:** Verify `dhti-cli` with `npm_config_cache="$NPM_CONFIG_CACHE" npx --no-install dhti-cli --help`.
+4. **Install dhti-cli (If Needed):** If not installed, use the scoped cache pattern:
    ```bash
-   npm_config_cache="$PWD/.npm-cache" npm install dhti-cli && npx --no-install dhti-cli
+   npm_config_cache="$NPM_CONFIG_CACHE" npm install dhti-cli && npm_config_cache="$NPM_CONFIG_CACHE" npx --no-install dhti-cli
    ```
    This installs dhti-cli locally in the workspace with a scoped cache directory.
-5. **Initialize Project:** Run `npx --no-install dhti-cli add -m langserve` in the project directory to set up basic docker-compose.yml with only langserve service.
-6. **Add optional services:** If the user specifies additional services (e.g., langserve, openmrs, ollama, langfuse, cqlFhir, redis, neo4j, mcpFhir, mcpx and docktor), run `npx --no-install dhti-cli add -m <service>` for each service.
-7. **Verify Configuration:** After adding services, validate the `docker-compose.yml` file for correctness and completeness using `npx --no-install dhti-cli compose read` command.
+5. **Initialize Project:** Dry-run, then run `npx --no-install dhti-cli compose add -f "$COMPOSE_FILE" -m langserve --dry-run` and without `--dry-run`.
+6. **Add optional services:** For each requested service, dry-run and then run `npx --no-install dhti-cli compose add -f "$COMPOSE_FILE" -m <service>`.
+7. **Verify Configuration:** Run `npx --no-install dhti-cli compose read -f "$COMPOSE_FILE"` and `docker compose -f "$COMPOSE_FILE" config`.
 8. **Create a workspace directory:** If not already present, create a `workspace` directory in the project root for storing project-specific files and configurations.
 9. **Pass information to next skill:** If the project is successfully initialized, pass the list of services added to the next skill in the workflow for further processing.
 

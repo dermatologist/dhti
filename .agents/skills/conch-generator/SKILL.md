@@ -29,7 +29,7 @@ Creates OpenMRS ESM microfrontends with GenAI integration for patient-context-aw
 ## Inputs & Prerequisites
 
 - **Required:**
-  - Project initialized with docker-compose.yml and workspace directory available. If not, use a subagent with `dhti-init` skill first.
+  - Project initialized with a writable workspace and Compose file. Follow [PREFLIGHT.md](../dhti-init/PREFLIGHT.md); use `dhti-init` first if missing.
   - Verify that dhti-cli is installed and accessible (`npx --no-install dhti-cli --help`). If not, use a subagent with `dhti-init` skill first.
   - Clear user specification for the conch functionality
   - Node.js >= 18.0.0 installed (`node --version`)
@@ -60,17 +60,17 @@ Follow these steps in order:
    - Confirm `dhti-cli` is accessible (`npx --no-install dhti-cli --help` or `dhti-cli --version`)
    - For sandboxed environments, install locally:
      ```bash
-     npm_config_cache="$PWD/.npm-cache" npm install -D dhti-cli
+     npm_config_cache="$NPM_CONFIG_CACHE" npm install -D dhti-cli
      ```
 
 4. **Scaffold Project:**
    - Dry-run first (recommended):
      ```bash
-     npx --no-install dhti-cli conch init -w workspace -n esm-dhti-<<name>> --dry-run
+     npx --no-install dhti-cli conch init -w "$WORKDIR" -n esm-dhti-<<name>> --dry-run
      ```
    - Execute scaffolding:
      ```bash
-     npx --no-install dhti-cli conch init -w workspace -n esm-dhti-<<name>>
+     npx --no-install dhti-cli conch init -w "$WORKDIR" -n esm-dhti-<<name>>
      ```
    - This creates:
      - `workspace/openmrs-esm-dhti/` — the monorepo root
@@ -109,13 +109,13 @@ Follow these steps in order:
 8. **Configure DHTI Integration:**
    - Update `src/config-schema.ts` with DHTI service route:
      - If user provides full URL: use directly
-     - If user provides service name: construct as `http://localhost:8001/langserve/dhti_elixir_<name>/cds-services/dhti-service`
+     - If user provides a route name: normalize hyphens to underscores and construct `http://localhost:8001/langserve/<route-slug>/cds-services/dhti-service`
      - If no service specified: use template default
    - Example:
      ```typescript
      dhtiRoute: {
        _type: Type.String,
-       _default: 'http://localhost:8001/langserve/dhti_elixir_glycemic/cds-services/dhti-service',
+       _default: 'http://localhost:8001/langserve/glycemic/cds-services/dhti-service',
        _description: 'Route for the DHTI GenAI Service',
      }
      ```

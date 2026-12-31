@@ -1,7 +1,7 @@
 ---
 name: elixir-update
 description: >
-  Updates existing DHTI elixir projects with new functionality or modifications. Guides agents through understanding existing code, implementing changes, testing, and documentation updates for LangServe-based backend services.
+  Update an existing DHTI elixir's chain, bootstrap, dependencies, CDS Hooks, FHIR configuration, tests, or Docker package behavior. Use for elixir source fixes and rebuild decisions.
 license: Apache-2.0
 compatibility: Requires Python 3.10+, Node.js >= 18, and Docker. Compatible with Linux, macOS, and Windows environments.
 metadata:
@@ -29,9 +29,10 @@ Modifies existing LangServe-based backend services with new features, bug fixes,
 ## Inputs & Prerequisites
 
 - **Required:**
-  - Project initialized with docker-compose.yml and workspace directory available. If not, use a subagent with `dhti-init` skill first.
+  - Project initialized with a writable workspace and Compose file. Follow [PREFLIGHT.md](../dhti-init/PREFLIGHT.md); use `dhti-init` first if missing.
   - Verify that dhti-cli is installed and accessible (`npx --no-install dhti-cli --help`). If not, use a subagent with `dhti-init` skill first.
-  - Existing elixir name and location (`workspace/dhti-elixir/packages/<<name>>/`)
+  - Derive `WORKDIR`, `COMPOSE_FILE`, `ELIXIR_ROOT`, `ELIXIR_TEMPLATE`, and `ELIXIR_SOURCE` from the preflight.
+  - Existing elixir name and resolved package location (`$ELIXIR_SOURCE`)
   - Clear user specification for the changes or updates needed
   - Python 3.10+ installed (`python --version`)
   - Docker running (for testing changes)
@@ -44,14 +45,16 @@ Modifies existing LangServe-based backend services with new features, bug fixes,
 
 - **If missing:** Ask user for elixir name, current location, and detailed description of changes before proceeding.
 
-- **Permission Required:** If work needs to be done outside `workspace/dhti-elixir/packages/<<name>>/`, explicitly ask user for permission before proceeding.
+- **Permission Required:** If work needs to be done outside the resolved `$ELIXIR_SOURCE` package or runtime paths, explicitly ask user for permission before proceeding.
 
 ## Workflow
 
 Follow these steps in order:
 
 1. **Verify Elixir Exists:**
-   - Check if `workspace/dhti-elixir/packages/<<name>>/` exists
+   - Apply [PREFLIGHT.md](../dhti-init/PREFLIGHT.md) and report the resolved absolute package path.
+   - Check if `$ELIXIR_SOURCE` exists and contains `pyproject.toml` and `src/dhti_elixir_<route-slug>/`.
+   - Verify the Compose file explicitly with `$COMPOSE_FILE` and confirm `langserve` is available when runtime validation is needed.
    - If NOT found:
      - Ask user if they want to create it using `elixir-generator` skill
      - OR clarify the correct elixir name/location
@@ -93,9 +96,18 @@ Follow these steps in order:
 7. **Run Tests:**
 
    ```bash
-   cd workspace/dhti-elixir/packages/<<name>>
+   cd "$ELIXIR_SOURCE"
    uv sync --dev
-   uv run pytest --cov=dhti_elixir_<<name>>
+   uv run pytest --cov=dhti_elixir_<route-slug>
+   ```
+
+   For package metadata, dependency, Dockerfile, or layout changes, also validate the generated elixir root:
+
+   ```bash
+   cd "$ELIXIR_ROOT"
+   uv lock --locked
+   uv sync --no-dev
+   uv run python -c "import dhti_elixir_<route-slug>; print('ok')"
    ```
 
 8. **Update Documentation:**
@@ -115,7 +127,10 @@ Follow these steps in order:
 
 ## Guardrails & Gotchas
 
-- **Scope Boundary:** Work ONLY within `workspace/dhti-elixir/packages/<<name>>/` unless explicitly permitted by user.
+- **Scope Boundary:** Work ONLY within the resolved elixir package and runtime paths unless explicitly permitted by the user.
+- **Naming:** Route names and DI keys use the normalized underscore slug: `<route>_cds_hook_discovery`; distribution and module names are separate values.
+- **Bootstrap precedence:** Package bootstrap runs before shared `app/bootstrap.py`, so shared bootstrap may overwrite FHIR, LLM, prompt, and discovery values.
+- **Update mode:** Source-only changes use `elixir dev`; `pyproject.toml`, dependencies, Dockerfile, or layout changes require image rebuild.
 - **Elixir Must Exist:** Verify elixir exists before attempting modifications. If not, use `elixir-generator` skill.
 - **Preserve Existing Functionality:** Ensure changes don't break existing features. Run all tests.
 - **Single Responsibility:** If changes are too large or complex, suggest splitting into multiple elixirs.
@@ -143,7 +158,7 @@ Return the result using this exact structure:
 ### Details
 
 1. **Elixir Name:** <<name>>
-2. **Package Location:** workspace/dhti-elixir/packages/<<name>>/
+2. **Package Location:** $ELIXIR_SOURCE
 3. **Changes Made:**
    - chain.py: [Modified / Unchanged] - [Brief description]
    - bootstrap.py: [Modified / Unchanged] - [Brief description]
@@ -158,9 +173,11 @@ Return the result using this exact structure:
 
 Before finishing, verify:
 
-- [ ] Elixir exists at expected location
+- [ ] Preflight resolved absolute `WORKDIR`, `COMPOSE_FILE`, `ELIXIR_ROOT`, and `ELIXIR_SOURCE`
+- [ ] Elixir exists at `$ELIXIR_SOURCE` with matching route, module, distribution, and UV source names
+- [ ] Static skill and command examples preserve explicit `-w` and `-f` usage
 - [ ] User request fully understood and implemented
-- [ ] Changes confined to package directory (or permission obtained)
+- [ ] Changes confined to resolved package/runtime paths (or permission obtained)
 - [ ] Existing functionality preserved (no regressions)
 - [ ] chain.py follows existing patterns and style
 - [ ] bootstrap.py configuration updated correctly (if needed)
@@ -169,6 +186,9 @@ Before finishing, verify:
 - [ ] README.md updated with changes
 - [ ] No PHI or secrets logged
 - [ ] All imports resolve without errors
+- [ ] CDS discovery is verified at `/langserve/<route-slug>/cds-services` when applicable
+- [ ] FHIR is verified through Compose, container environment, `di["fhir_base_url"]`, and a non-sensitive target request when applicable
+- [ ] Source-only changes used dev sync; dependency, metadata, Dockerfile, or layout changes used a rebuild
 - [ ] Code style consistent with existing codebase
 - [ ] TODO list updated with completed changes
 - [ ] Breaking changes documented (if any)
