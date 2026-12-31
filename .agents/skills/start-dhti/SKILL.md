@@ -33,7 +33,7 @@ Installs and starts development environments for testing and prototyping GenAI h
 
 - **Required:**
   - Project initialized with docker-compose.yml (use `dhti-init` skill if not)
-  - Elixir package path (if installing elixir): `WORKSPACE/dhti-elixir/packages/<name>/`
+  - Elixir package path (if installing elixir): `$ELIXIR_SOURCE`, resolved through [PREFLIGHT.md](../dhti-init/PREFLIGHT.md)
   - Conch package path (if installing conch): `WORKSPACE/openmrs-esm-dhti/packages/<name>/`
   - Node.js >= 18.0.0 installed (`node --version`)
   - Docker running (`docker ps`)
@@ -295,6 +295,9 @@ Before marking as complete, verify:
 - [ ] Dry-run commands executed successfully
 - [ ] Docker Compose configured with correct modules
 - [ ] Elixir package name, route, module, UV source, and DI discovery key verified
+- [ ] Static skill validation confirms explicit `-w`/`-f` usage and no stale-only `~/dhti` assumption
+- [ ] CLI fixture coverage includes explicit workdir, hyphen normalization, and package mismatch diagnostics (if the CLI is changed)
+- [ ] Disposable end-to-end check covers `/docs`, `/langserve/<route-slug>/cds-services`, invoke, dev sync, rebuild, and FHIR propagation when applicable
 - [ ] Elixir installed and image built (if applicable)
 - [ ] CDS discovery endpoint and intended hook verified (if applicable)
 - [ ] FHIR is verified in Compose, container, DI, and target endpoint (if applicable)

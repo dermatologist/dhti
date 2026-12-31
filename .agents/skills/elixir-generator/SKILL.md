@@ -220,7 +220,7 @@ Return the result using this exact structure:
 ### Details
 
 1. **Elixir Name:** <<name>>
-2. **Package Location:** workspace/dhti-elixir/packages/<<name>>/
+2. **Package Location:** $ELIXIR_SOURCE (absolute package path resolved by PREFLIGHT.md)
 3. **Implementation:**
    - chain.py: [Implemented / Needs Changes]
    - bootstrap.py: [Implemented / Needs Changes]
