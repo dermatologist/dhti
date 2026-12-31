@@ -1,13 +1,13 @@
 import {Args, Command, Flags} from '@oclif/core'
 import chalk from 'chalk'
-import {exec} from 'node:child_process'
 import {createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync} from 'node:fs'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
 import {createInterface} from 'node:readline'
-import {promisify} from 'node:util'
 
-const execAsync = promisify(exec)
+import {formatCommand, runProcess} from '../utils/process.js'
+import {validateIntegerRange, validateSafePath} from '../utils/validation.js'
+
 
 /**
  * Type definition for command flags
@@ -17,11 +17,11 @@ interface SyntheaFlags {
   age?: string
   city?: string
   covid19?: boolean
-  // eslint-disable-next-line camelcase
+   
   covid19_10k?: boolean
-  // eslint-disable-next-line camelcase
+   
   covid19_csv?: boolean
-  // eslint-disable-next-line camelcase
+   
   covid19_csv_10k?: boolean
   'dry-run': boolean
   endpoint: string
@@ -29,11 +29,11 @@ interface SyntheaFlags {
   population: number
   seed?: string
   state?: string
-  // eslint-disable-next-line camelcase
+   
   synthea_sample_data_csv_latest?: boolean
-  // eslint-disable-next-line camelcase
+   
   synthea_sample_data_fhir_latest?: boolean
-  // eslint-disable-next-line camelcase
+   
   synthea_sample_data_fhir_stu3_latest?: boolean
   token?: string
   workdir: string
@@ -264,7 +264,7 @@ export default class Synthea extends Command {
     const outputDir = join(flags.workdir, 'synthea_data')
 
     // Map of dataset flags to download URLs
-    // eslint-disable-next-line camelcase
+     
     const datasets: {[key: string]: {file: string; url: string}} = {
       covid19: {
         file: 'covid19.zip',
@@ -344,7 +344,7 @@ export default class Synthea extends Command {
 
     // Download and extract each selected dataset
     // Note: Sequential processing is intentional to avoid overwhelming the server
-    // eslint-disable-next-line no-await-in-loop
+     
     for (const datasetKey of selectedDatasets) {
       const dataset = datasets[datasetKey]
       const downloadPath = join(tmpDir, dataset.file)
@@ -388,7 +388,7 @@ export default class Synthea extends Command {
         // Extract ZIP file
         console.log(chalk.blue('Extracting...'))
         // eslint-disable-next-line no-await-in-loop
-        await execAsync(`unzip -o "${downloadPath}" -d "${outputDir}"`)
+        await runProcess('unzip', ['-o', downloadPath, '-d', outputDir])
         console.log(chalk.green(`✓ Extracted to ${outputDir}`))
       } catch (error) {
         console.log(
@@ -409,6 +409,24 @@ export default class Synthea extends Command {
     const syntheaDir = join(flags.workdir, 'synthea')
     const jarPath = join(syntheaDir, 'synthea-with-dependencies.jar')
     const outputDir = join(flags.workdir, 'synthea_data')
+
+    if (flags.population !== undefined && !validateIntegerRange(flags.population, 1, 1_000_000)) {
+      console.log(chalk.red('✗ Population must be an integer between 1 and 1000000'))
+      this.exit(1)
+    }
+
+    for (const [label, value] of [
+      ['state', flags.state],
+      ['city', flags.city],
+      ['gender', flags.gender],
+      ['age', flags.age],
+      ['seed', flags.seed],
+    ] as const) {
+      if (value !== undefined && value !== null && !validateSafePath(String(value))) {
+        console.log(chalk.red(`✗ Invalid ${label} value: ${value}`))
+        this.exit(1)
+      }
+    }
 
     if (flags['dry-run']) {
       console.log(chalk.yellow('[DRY RUN] Synthetic data generation simulation'))
@@ -452,10 +470,10 @@ export default class Synthea extends Command {
     javaArgs.push('--exporter.baseDirectory', outputDir)
 
     console.log(chalk.blue('Generating synthetic data...'))
-    console.log(chalk.gray(`Command: java ${javaArgs.join(' ')}`))
+    console.log(chalk.gray(`Command: ${formatCommand('java', javaArgs)}`))
 
     try {
-      const {stderr, stdout} = await execAsync(`java ${javaArgs.join(' ')}`, {
+      const {stderr, stdout} = await runProcess('java', javaArgs, {
         cwd: syntheaDir,
         maxBuffer: 10 * 1024 * 1024, // 10MB buffer
       })
@@ -626,7 +644,7 @@ export default class Synthea extends Command {
 
     // Upload each file
     // Note: Sequential processing is intentional to maintain order and avoid overwhelming server
-    // eslint-disable-next-line no-await-in-loop
+     
     for (const [index, file] of files.entries()) {
       const filePath = join(fhirDir, file)
       console.log(chalk.gray(`[${index + 1}/${files.length}] Uploading ${file}...`))

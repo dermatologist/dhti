@@ -57,3 +57,15 @@ describe('docker', () => {
     expect(error?.oclif?.exit).to.equal(1)
   })
 })
+
+describe('docker dry-run quoting', () => {
+  it('quotes compose file paths containing shell variables', async () => {
+    const {stdout} = await runCommand(['docker', '--up', '--dry-run', '--file', '/tmp/$HOME/docker-compose.yml'])
+    expect(stdout).to.contain("docker compose -f '/tmp/$HOME/docker-compose.yml' up -d")
+  })
+
+  it('quotes metacharacters in file paths', async () => {
+    const {stdout} = await runCommand(['docker', '--down', '--dry-run', '--file', '/tmp/a;b.yml'])
+    expect(stdout).to.contain("'/tmp/a;b.yml'")
+  })
+})

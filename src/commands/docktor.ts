@@ -4,6 +4,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import {runProcess} from '../utils/process.js'
+import {validateContainerName, validateSafePath} from '../utils/validation.js'
+
 export default class Docktor extends Command {
   static override args = {
     op: Args.string({description: 'Operation to perform (install, remove, restart, list)', required: true}),
@@ -173,10 +176,13 @@ export default class Docktor extends Command {
 
   private async restartMcpxContainer(mcpxConfigPath: string, containerName: string): Promise<void> {
     try {
-      const {execSync} = await import('node:child_process')
-      execSync(`docker cp ${mcpxConfigPath} ${containerName}:/lunar/packages/mcpx-server/`)
+      if (!validateContainerName(containerName) || !validateSafePath(mcpxConfigPath)) {
+        throw new Error('Invalid container name or config path')
+      }
+
+      await runProcess('docker', ['cp', mcpxConfigPath, `${containerName}:/lunar/packages/mcpx-server/`])
       this.log(chalk.green('Copied mcp.json to container: /lunar/packages/mcpx-server/config/mcp.json'))
-      execSync(`docker restart ${containerName}`)
+      await runProcess('docker', ['restart', containerName])
       this.log(chalk.green(`Restarted ${containerName} container.`))
     } catch {
       this.log(

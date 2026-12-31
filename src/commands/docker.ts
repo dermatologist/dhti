@@ -1,14 +1,16 @@
 import {Args, Command, Flags} from '@oclif/core'
 import chalk from 'chalk'
 import yaml from 'js-yaml'
-import {exec as execCallback} from 'node:child_process'
-import {promisify} from 'node:util'
 import fs from 'node:fs'
 import os from 'node:os'
+import path from 'node:path'
 import ora from 'ora'
-import {DockerComposeConfig} from '../types/index.js'
 
-const exec = promisify(execCallback)
+import {DockerComposeConfig} from '../types/index.js'
+import {formatCommand, runProcess} from '../utils/process.js'
+import {validateContainerName, validateSafePath} from '../utils/validation.js'
+
+const exec = (file: string, args: string[], options?: {cwd?: string}) => runProcess(file, args, options)
 
 export default class Docker extends Command {
   static override args = {
@@ -45,8 +47,24 @@ export default class Docker extends Command {
   public async run(): Promise<void> {
     const {args, flags} = await this.parse(Docker)
 
+    for (const [label, value] of [
+      ['file', flags.file],
+      ['path', args.path],
+    ] as const) {
+      if (!validateSafePath(value)) this.error(`Invalid ${label}: ${value}`, {exit: 1})
+    }
+
+    if (!validateContainerName(flags.container)) {
+      this.error('Invalid container name. Container names can only contain letters, numbers, dots, hyphens, and underscores.', {exit: 1})
+    }
+
+    if (flags.name !== undefined && !/^\w[\w./:@-]*$/.test(flags.name)) {
+      this.error(`Invalid image name: ${flags.name}`, {exit: 1})
+    }
+
     if (flags.up) {
-      const upCommand = `docker compose -f ${flags.file} up -d`
+      const upArgs = ['compose', '-f', flags.file, 'up', '-d']
+      const upCommand = formatCommand('docker', upArgs)
       if (flags['dry-run']) {
         this.log(chalk.yellow('[DRY RUN] Would execute:'))
         this.log(chalk.cyan(`  ${upCommand}`))
@@ -54,18 +72,20 @@ export default class Docker extends Command {
       }
 
       try {
-        const {stdout, stderr} = await exec(upCommand)
+        const {stderr, stdout} = await exec('docker', upArgs)
         if (stdout) this.log(`stdout: ${stdout}`)
         if (stderr) this.log(`stderr: ${stderr}`)
         this.log('Docker compose up successful')
       } catch (error) {
         this.error(`Failed to start containers: ${error}`)
       }
+
       return
     }
 
     if (flags.down) {
-      const downCommand = `docker compose -f ${flags.file} down`
+      const downArgs = ['compose', '-f', flags.file, 'down']
+      const downCommand = formatCommand('docker', downArgs)
       if (flags['dry-run']) {
         this.log(chalk.yellow('[DRY RUN] Would execute:'))
         this.log(chalk.cyan(`  ${downCommand}`))
@@ -73,13 +93,14 @@ export default class Docker extends Command {
       }
 
       try {
-        const {stdout, stderr} = await exec(downCommand)
+        const {stderr, stdout} = await exec('docker', downArgs)
         if (stdout) this.log(`stdout: ${stdout}`)
         if (stderr) this.log(`stderr: ${stderr}`)
         this.log('Docker compose down successful')
       } catch (error) {
         this.error(`Failed to stop containers: ${error}`)
       }
+
       return
     }
 
@@ -92,14 +113,15 @@ export default class Docker extends Command {
       const containerName = flags.gateway ? 'dhti-gateway-1' : flags.restart
 
       // Validate container name to prevent command injection
-      if (containerName && !/^[\w-]+$/.test(containerName)) {
+      if (containerName && !validateContainerName(containerName)) {
         this.error(
-          'Invalid container name. Container names can only contain letters, numbers, hyphens, and underscores.',
+          'Invalid container name. Container names can only contain letters, numbers, dots, hyphens, and underscores.',
           {exit: 1},
         )
       }
 
-      const restartCommand = `docker restart ${containerName}`
+      const restartArgs = ['restart', containerName as string]
+      const restartCommand = formatCommand('docker', restartArgs)
 
       if (flags['dry-run']) {
         this.log(chalk.yellow('[DRY RUN] Would execute:'))
@@ -108,13 +130,14 @@ export default class Docker extends Command {
       }
 
       try {
-        const {stdout, stderr} = await exec(restartCommand)
+        const {stderr, stdout} = await exec('docker', restartArgs)
         this.log(`Successfully restarted container: ${containerName}`)
         if (stdout) this.log(`stdout: ${stdout}`)
         if (stderr) this.log(`stderr: ${stderr}`)
       } catch (error) {
         this.error(`Failed to restart container ${containerName}: ${error}`)
       }
+
       return
     }
 
@@ -130,10 +153,11 @@ export default class Docker extends Command {
 
       // Determine copy direction based on whether local file exists
       const fileExists = fs.existsSync(flags.file)
-      const copyCommand = fileExists
-        ? `docker cp ${flags.file} ${flags.container}:/app/app/bootstrap.py`
-        : `docker cp ${flags.container}:/app/app/bootstrap.py ${flags.file}`
-      const restartCommand = `docker restart ${flags.container}`
+      const containerFile = `${flags.container}:/app/app/bootstrap.py`
+      const copyArgs = fileExists ? ['cp', flags.file, containerFile] : ['cp', containerFile, flags.file]
+      const restartArgs = ['restart', flags.container]
+      const copyCommand = formatCommand('docker', copyArgs)
+      const restartCommand = formatCommand('docker', restartArgs)
 
       if (flags['dry-run']) {
         this.log(chalk.yellow('[DRY RUN] Would execute:'))
@@ -145,12 +169,12 @@ export default class Docker extends Command {
 
       try {
         // copy file and only restart after copy completes
-        const {stdout: copyStdout, stderr: copyStderr} = await exec(copyCommand)
+        const {stderr: copyStderr, stdout: copyStdout} = await exec('docker', copyArgs)
         if (copyStdout) this.log(`stdout: ${copyStdout}`)
         if (copyStderr) this.log(`stderr: ${copyStderr}`)
 
         // restart the container only after copy completes
-        const {stdout: restartStdout, stderr: restartStderr} = await exec(restartCommand)
+        const {stderr: restartStderr, stdout: restartStdout} = await exec('docker', restartArgs)
         if (restartStdout) this.log(`stdout: ${restartStdout}`)
         if (restartStderr) this.log(`stderr: ${restartStderr}`)
 
@@ -158,11 +182,14 @@ export default class Docker extends Command {
       } catch (error) {
         this.error(`Failed to copy bootstrap file: ${error}`)
       }
+
       return
     }
 
     // cd to path, docker build tag with name
-    const buildCommand = `cd ${args.path}/${flags.type} && docker build -t ${flags.name} . > /dev/null 2>&1`
+    const buildDir = path.join(args.path, flags.type)
+    const buildArgs = ['build', '-t', flags.name as string, '.']
+    const buildCommand = `cd ${formatCommand(buildDir)} && ${formatCommand('docker', buildArgs)}`
 
     if (flags['dry-run']) {
       this.log(chalk.yellow('[DRY RUN] Would execute:'))
@@ -181,7 +208,7 @@ export default class Docker extends Command {
 
     const spinner = ora('Running docker build ..').start()
     try {
-      await exec(buildCommand)
+      await exec('docker', buildArgs, {cwd: buildDir})
       spinner.succeed('Docker build successful')
     } catch (error) {
       spinner.fail('Docker build failed')

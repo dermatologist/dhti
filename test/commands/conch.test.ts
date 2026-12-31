@@ -156,7 +156,7 @@ describe('conch', () => {
       '--dry-run',
     ])
     expect(stdout).to.contain('[DRY RUN]')
-    expect(stdout).to.contain("--sources 'packages/esm-chatbot-agent'")
+    expect(stdout).to.contain("--sources packages/esm-chatbot-agent")
   })
 
   it('runs conch start cmd with multiple --sources flags', async () => {
@@ -176,9 +176,9 @@ describe('conch', () => {
       '--dry-run',
     ])
     expect(stdout).to.contain('[DRY RUN]')
-    expect(stdout).to.contain("--sources 'packages/esm-chatbot-agent'")
-    expect(stdout).to.contain("--sources 'packages/esm-another-app'")
-    expect(stdout).to.contain("--sources 'packages/esm-third-app'")
+    expect(stdout).to.contain("--sources packages/esm-chatbot-agent")
+    expect(stdout).to.contain("--sources packages/esm-another-app")
+    expect(stdout).to.contain("--sources packages/esm-third-app")
     expect(stdout).to.contain('yarn start')
   })
 
@@ -214,8 +214,8 @@ describe('conch', () => {
       'packages/app2',
       '--dry-run',
     ])
-    expect(stdout).to.contain("--sources 'packages/app1'")
-    expect(stdout).to.contain("--sources 'packages/app2'")
+    expect(stdout).to.contain("--sources packages/app1")
+    expect(stdout).to.contain("--sources packages/app2")
     // Verify the command is built correctly in sequence
     const lines = stdout.split('\n')
     const yarnStartLine = lines.find((line) => line.includes('yarn start'))
@@ -252,7 +252,7 @@ describe('conch', () => {
     ])
     expect(stdout).to.contain('[DRY RUN]')
     expect(stdout).to.contain('../openmrs-esm-dhti/packages/esm-generic-display')
-    expect(stdout).to.contain("--sources 'packages/esm-chatbot-agent'")
+    expect(stdout).to.contain("--sources packages/esm-chatbot-agent")
     expect(stdout).to.contain('yarn start')
   })
 
@@ -278,5 +278,17 @@ describe('conch', () => {
     ])
     expect(stdout).to.contain('[DRY RUN]')
     expect(stdout).to.not.include('workdir flag is required')
+  })
+})
+
+describe('conch argument safety', () => {
+  it('rejects invalid names', async () => {
+    const {error} = await runCommand(['conch', 'start', '-n', 'a;b', '--dry-run'])
+    expect(error).to.exist
+  })
+
+  it('quotes local paths with metacharacters in dry-run start', async () => {
+    const {stdout} = await runCommand(['conch', 'start', '--local', '/tmp/a;b', '--dry-run'])
+    expect(stdout).to.contain("cd '/tmp/a;b'")
   })
 })

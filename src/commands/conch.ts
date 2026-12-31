@@ -1,12 +1,12 @@
 import {Args, Command, Flags} from '@oclif/core'
 import chalk from 'chalk'
-import {exec, spawn} from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import {promisify} from 'node:util'
 
-const execAsync = promisify(exec)
+import {formatCommand, runInherited, runProcess} from '../utils/process.js'
+import {validateDegitSource, validateModuleName, validateRef, validateSafePath} from '../utils/validation.js'
+
 
 export default class Conch extends Command {
   static override args = {
@@ -60,6 +60,12 @@ export default class Conch extends Command {
   public async run(): Promise<void> {
     const {args, flags} = await this.parse(Conch)
 
+    if (!validateModuleName(flags.name)) this.error(`Invalid name: ${flags.name}`)
+    if (!validateDegitSource(flags.git)) this.error(`Invalid git source: ${flags.git}`)
+    if (!validateRef(flags.branch)) this.error(`Invalid branch: ${flags.branch}`)
+    if (!validateSafePath(flags.workdir)) this.error(`Invalid workdir: ${flags.workdir}`)
+    if (flags.local !== undefined && !validateSafePath(flags.local)) this.error(`Invalid local path: ${flags.local}`)
+
     if (args.op === 'add') {
       // Validate that git and name are overridden from defaults
       const defaultGit = 'dermatologist/openmrs-esm-dhti'
@@ -85,15 +91,14 @@ export default class Conch extends Command {
       if (flags['dry-run']) {
         this.log(chalk.yellow('[DRY RUN] Would execute add operation:'))
         const targetPath = path.join(flags.workdir, 'esm-dhti', 'packages', flags.name)
-        this.log(chalk.cyan(`  npx degit ${flags.git}#${flags.branch} ${targetPath}`))
+        this.log(chalk.cyan(`  ${formatCommand('npx', ['degit', `${flags.git}#${flags.branch}`, targetPath])}`))
         return
       }
 
       try {
         this.log(chalk.blue(`Adding package ${flags.name} from ${flags.git}#${flags.branch}...`))
         const targetPath = path.join(flags.workdir, 'esm-dhti', 'packages', flags.name)
-        const degitCommand = `npx degit ${flags.git}#${flags.branch} ${targetPath}`
-        await execAsync(degitCommand)
+        await runProcess('npx', ['degit', `${flags.git}#${flags.branch}`, targetPath])
         this.log(chalk.green('✓ Package added successfully'))
         this.log(chalk.green(`\n✓ Package is ready at ${targetPath}`))
       } catch (error) {
@@ -117,7 +122,7 @@ export default class Conch extends Command {
 
       if (flags['dry-run']) {
         this.log(chalk.yellow('[DRY RUN] Would execute init operation:'))
-        this.log(chalk.cyan(`  npx degit dermatologist/openmrs-esm-dhti ${targetDir}`))
+        this.log(chalk.cyan(`  ${formatCommand('npx', ['degit', 'dermatologist/openmrs-esm-dhti', targetDir])}`))
         this.log(chalk.cyan(`  Copy ${targetDir}/packages/esm-starter-app to ${targetDir}/packages/${flags.name}`))
         return
       }
@@ -125,8 +130,7 @@ export default class Conch extends Command {
       try {
         // Run npx degit to clone the dhti template
         this.log(chalk.blue(`Initializing DHTI template in ${targetDir}...`))
-        const degitCommand = `npx degit dermatologist/openmrs-esm-dhti ${targetDir}`
-        await execAsync(degitCommand)
+        await runProcess('npx', ['degit', 'dermatologist/openmrs-esm-dhti', targetDir])
         this.log(chalk.green('✓ DHTI template cloned successfully'))
 
         // Copy packages/esm-starter-app subdirectory to packages/<name>
@@ -145,7 +149,7 @@ export default class Conch extends Command {
         this.log(chalk.blue(`\nTo start development, run:`))
 
         // Use --local and --sources for monorepo workflow
-        const startCmd = `dhti-cli conch start --local ${targetDir} --sources 'packages/${flags.name}'`
+        const startCmd = formatCommand('dhti-cli', ['conch', 'start', '--local', targetDir, '--sources', `packages/${flags.name}`])
 
         this.log(chalk.cyan(`  ${startCmd}`))
       } catch (error) {
@@ -169,18 +173,25 @@ export default class Conch extends Command {
       }
 
       const targetDir = flags.local || path.join(flags.workdir, flags.name!)
+      if (flags.name !== undefined && !validateModuleName(flags.name)) {
+        this.error(`Invalid name: ${flags.name}`)
+      }
+
+      if (!validateSafePath(targetDir)) {
+        this.error(`Invalid path: ${targetDir}`)
+      }
+
+      const startArgs = ['start']
+      for (const source of flags.sources ?? []) {
+        startArgs.push('--sources', source)
+      }
 
       if (flags['dry-run']) {
         this.log(chalk.yellow('[DRY RUN] Would execute start operation:'))
-        this.log(chalk.cyan(`  cd ${targetDir}`))
-        let dryRunCommand = 'corepack enable && yarn install && yarn start'
-        if (flags.sources && flags.sources.length > 0) {
-          for (const source of flags.sources) {
-            dryRunCommand += ` --sources '${source}'`
-          }
-        }
-
-        this.log(chalk.cyan(`  ${dryRunCommand}`))
+        this.log(chalk.cyan(`  cd ${formatCommand(targetDir)}`))
+        this.log(chalk.cyan(`  ${formatCommand('corepack', ['enable'])}`))
+        this.log(chalk.cyan(`  ${formatCommand('yarn', ['install'])}`))
+        this.log(chalk.cyan(`  ${formatCommand('yarn', startArgs)}`))
         return
       }
 
@@ -193,39 +204,21 @@ export default class Conch extends Command {
         this.log(chalk.blue(`Starting OpenMRS development server in ${targetDir}...`))
         this.log(chalk.yellow('Press Ctrl-C to stop\n'))
 
-        // Build the start command with sources flag if provided
-        let startCommand = 'corepack enable && yarn install && yarn start'
-        if (flags.sources && flags.sources.length > 0) {
-          for (const source of flags.sources) {
-            startCommand += ` --sources '${source}'`
-          }
+        // Run each step as a separate shell-free process; stdio is inherited so Ctrl-C works
+        const steps: Array<[string, string[]]> = [
+          ['corepack', ['enable']],
+          ['yarn', ['install']],
+          ['yarn', startArgs],
+        ]
+        for (const [file, stepArgs] of steps) {
+          // eslint-disable-next-line no-await-in-loop
+          const code = await runInherited(file, stepArgs, {cwd: targetDir})
+          if (code === 0) continue
+          this.log(chalk.yellow(`\n${formatCommand(file, stepArgs)} exited with code ${code}`))
+          return
         }
 
-        // Spawn corepack enable && yarn install && yarn start with stdio inheritance to show output and allow Ctrl-C
-        const child = spawn(startCommand, {
-          cwd: targetDir,
-          shell: true,
-          stdio: 'inherit',
-        })
-
-        // Handle process exit
-        child.on('exit', (code) => {
-          if (code === 0) {
-            this.log(chalk.green('\n✓ Development server stopped'))
-          } else if (code !== null) {
-            this.log(chalk.yellow(`\nDevelopment server exited with code ${code}`))
-          }
-        })
-
-        // Handle errors
-        child.on('error', (error) => {
-          this.error(`Error starting development server: ${error}`)
-        })
-
-        // Wait for the child process to complete
-        await new Promise<void>((resolve) => {
-          child.on('close', () => resolve())
-        })
+        this.log(chalk.green('\n✓ Development server stopped'))
       } catch (error) {
         this.error(`Error during start: ${error}`)
       }
@@ -247,7 +240,8 @@ export default class Conch extends Command {
 
       // Determine installation source and target directory
       let targetDir: string
-      let installCommand: string
+      let installArgs: string[]
+      let installFile: string
       let sourceDescription: string
 
       if (flags.local !== undefined && flags.local !== 'none') {
@@ -258,7 +252,8 @@ export default class Conch extends Command {
 
         targetDir = path.join(flags.workdir, flags.name)
         sourceDescription = `local directory ${flags.local}`
-        installCommand = `cp -r ${flags.local} ${targetDir}`
+        installFile = 'cp'
+        installArgs = ['-r', '--', flags.local, targetDir]
       } else {
         // Install from GitHub repository
         if (!flags.workdir) {
@@ -268,8 +263,11 @@ export default class Conch extends Command {
         targetDir = path.join(flags.workdir, flags.name)
         const degitSource = `${flags.git}#${flags.branch}`
         sourceDescription = `${degitSource}`
-        installCommand = `npx degit ${degitSource} ${targetDir}`
+        installFile = 'npx'
+        installArgs = ['degit', degitSource, targetDir]
       }
+
+      const installCommand = formatCommand(installFile, installArgs)
 
       if (flags['dry-run']) {
         this.log(chalk.yellow('[DRY RUN] Would execute install operation:'))
@@ -279,18 +277,16 @@ export default class Conch extends Command {
 
       try {
         this.log(chalk.blue(`Installing from ${sourceDescription} to ${targetDir}...`))
-        await execAsync(installCommand)
+        await runProcess(installFile, installArgs)
         this.log(chalk.green('✓ Installation completed successfully'))
         this.log(chalk.green(`\n✓ Installation complete! Your app is ready at ${targetDir}`))
         this.log(chalk.blue(`\nTo start development, run:`))
-        let startCmd = `dhti-cli conch start -n ${flags.name} -w ${flags.workdir}`
-        if (flags.sources && flags.sources.length > 0) {
-          for (const source of flags.sources) {
-            startCmd += ` -s '${source}'`
-          }
+        const startParts = ['conch', 'start', '-n', flags.name, '-w', flags.workdir]
+        for (const source of flags.sources ?? []) {
+          startParts.push('-s', source)
         }
 
-        this.log(chalk.cyan(`  ${startCmd}`))
+        this.log(chalk.cyan(`  ${formatCommand('dhti-cli', startParts)}`))
       } catch (error) {
         this.error(`Error during installation: ${error}`)
       }
