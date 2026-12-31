@@ -1,5 +1,8 @@
 import {runCommand} from '@oclif/test'
 import {expect} from 'chai'
+import sinon from 'sinon'
+import {processRunner} from '../../src/utils/process.js'
+import Elixir from '../../src/commands/elixir'
 
 describe('elixir', () => {
   it('runs elixir cmd', async () => {
@@ -107,7 +110,8 @@ describe('elixir', () => {
   it('runs elixir start cmd with --dry-run flag and --name flag', async () => {
     const {stdout} = await runCommand(['elixir', 'start', '-w', '/tmp/test-workdir', '-n', 'my-elixir', '--dry-run'])
     expect(stdout).to.contain('[DRY RUN]')
-    expect(stdout).to.contain('npx degit dermatologist/cds-hooks-sandbox')
+    expect(stdout).to.contain('degit')
+    expect(stdout).to.contain('dermatologist/cds-hooks-sandbox#dhti-4')
     expect(stdout).to.contain('/tmp/test-workdir/cds-hooks-sandbox')
     expect(stdout).to.contain('yarn install')
     expect(stdout).to.contain('yarn dhti')
@@ -303,5 +307,30 @@ describe('elixir', () => {
     ])
     expect(secondInstall).to.contain('Add dependency')
     expect(secondInstall).to.contain('multi_test_2')
+  })
+
+  it('passes dev copy/restart arguments safely', async () => {
+    const runStub = sinon.stub(processRunner, 'run').resolves({stderr: '', stdout: ''})
+    try {
+      const command = new Elixir([], {} as any)
+      await (command as any).handleDev({
+        container: 'langserve-safe',
+        dev: '/tmp/elixir workspace;literal',
+        name: 'my-elixir',
+      })
+
+      expect(runStub.callCount).to.equal(2)
+      expect(runStub.firstCall.args[0]).to.equal('docker')
+      expect(runStub.firstCall.args[1]).to.deep.equal([
+        'cp',
+        'src/my_elixir/.',
+        'langserve-safe:/app/.venv/lib/python3.12/site-packages/my_elixir',
+      ])
+      expect(runStub.firstCall.args[2]).to.deep.include({cwd: '/tmp/elixir workspace;literal'})
+      expect(runStub.secondCall.args[0]).to.equal('docker')
+      expect(runStub.secondCall.args[1]).to.deep.equal(['restart', 'langserve-safe'])
+    } finally {
+      runStub.restore()
+    }
   })
 })

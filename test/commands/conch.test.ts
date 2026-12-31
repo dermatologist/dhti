@@ -1,5 +1,11 @@
 import {runCommand} from '@oclif/test'
 import {expect} from 'chai'
+import sinon from 'sinon'
+import {mkdirSync, rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {processRunner} from '../../src/utils/process.js'
+import Conch from '../../src/commands/conch'
 
 describe('conch', () => {
   it('runs conch cmd without operation', async () => {
@@ -24,7 +30,7 @@ describe('conch', () => {
       '--dry-run',
     ])
     expect(stdout).to.contain('[DRY RUN]')
-    expect(stdout).to.contain('npx degit my-org/my-package#develop')
+    expect(stdout).to.contain('my-org/my-package#develop')
     expect(stdout).to.contain('/tmp/test-workdir/esm-dhti/packages/my-package')
   })
 
@@ -43,7 +49,7 @@ describe('conch', () => {
       '--dry-run',
     ])
     expect(stdout).to.contain('[DRY RUN]')
-    expect(stdout).to.contain('npx degit my-org/my-package#main')
+    expect(stdout).to.contain('my-org/my-package#main')
     expect(stdout).to.contain('/tmp/test-workdir/esm-dhti/packages/my-package')
   })
 
@@ -156,7 +162,7 @@ describe('conch', () => {
       '--dry-run',
     ])
     expect(stdout).to.contain('[DRY RUN]')
-    expect(stdout).to.contain("--sources 'packages/esm-chatbot-agent'")
+    expect(stdout).to.contain('--sources packages/esm-chatbot-agent')
   })
 
   it('runs conch start cmd with multiple --sources flags', async () => {
@@ -176,9 +182,9 @@ describe('conch', () => {
       '--dry-run',
     ])
     expect(stdout).to.contain('[DRY RUN]')
-    expect(stdout).to.contain("--sources 'packages/esm-chatbot-agent'")
-    expect(stdout).to.contain("--sources 'packages/esm-another-app'")
-    expect(stdout).to.contain("--sources 'packages/esm-third-app'")
+    expect(stdout).to.contain('--sources packages/esm-chatbot-agent')
+    expect(stdout).to.contain('--sources packages/esm-another-app')
+    expect(stdout).to.contain('--sources packages/esm-third-app')
     expect(stdout).to.contain('yarn start')
   })
 
@@ -214,8 +220,8 @@ describe('conch', () => {
       'packages/app2',
       '--dry-run',
     ])
-    expect(stdout).to.contain("--sources 'packages/app1'")
-    expect(stdout).to.contain("--sources 'packages/app2'")
+    expect(stdout).to.contain('--sources packages/app1')
+    expect(stdout).to.contain('--sources packages/app2')
     // Verify the command is built correctly in sequence
     const lines = stdout.split('\n')
     const yarnStartLine = lines.find((line) => line.includes('yarn start'))
@@ -252,7 +258,7 @@ describe('conch', () => {
     ])
     expect(stdout).to.contain('[DRY RUN]')
     expect(stdout).to.contain('../openmrs-esm-dhti/packages/esm-generic-display')
-    expect(stdout).to.contain("--sources 'packages/esm-chatbot-agent'")
+    expect(stdout).to.contain('--sources packages/esm-chatbot-agent')
     expect(stdout).to.contain('yarn start')
   })
 
@@ -278,5 +284,41 @@ describe('conch', () => {
     ])
     expect(stdout).to.contain('[DRY RUN]')
     expect(stdout).to.not.include('workdir flag is required')
+  })
+
+  it('passes start arguments safely without shell parsing', async () => {
+    const targetDir = join(tmpdir(), 'conch test dir;literal')
+    mkdirSync(targetDir, {recursive: true})
+    const runStub = sinon.stub(processRunner, 'run').resolves({stderr: '', stdout: ''})
+    const spawnStub = sinon.stub(processRunner, 'spawn').resolves()
+    try {
+      const command = new Conch([], {} as any)
+      sinon.stub(command as any, 'parse').resolves({
+        args: {op: 'start'},
+        flags: {
+          local: targetDir,
+          name: 'esm-dhti',
+          sources: ['packages/esm app;touch pwn'],
+          workdir: '/tmp/unused',
+        },
+      } as any)
+
+      await command.run()
+
+      expect(runStub.callCount).to.equal(2)
+      expect(runStub.firstCall.args[0]).to.equal('corepack')
+      expect(runStub.firstCall.args[1]).to.deep.equal(['enable'])
+      expect(runStub.firstCall.args[2]).to.deep.include({cwd: targetDir})
+      expect(runStub.secondCall.args[0]).to.equal('yarn')
+      expect(runStub.secondCall.args[1]).to.deep.equal(['install'])
+      expect(spawnStub.calledOnce).to.be.true
+      expect(spawnStub.firstCall.args[0]).to.equal('yarn')
+      expect(spawnStub.firstCall.args[1]).to.deep.equal(['start', '--sources', 'packages/esm app;touch pwn'])
+      expect(spawnStub.firstCall.args[2]).to.deep.include({cwd: targetDir})
+    } finally {
+      runStub.restore()
+      spawnStub.restore()
+      rmSync(targetDir, {force: true, recursive: true})
+    }
   })
 })

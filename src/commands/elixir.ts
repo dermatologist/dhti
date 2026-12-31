@@ -9,15 +9,20 @@ import {Args, Command, Flags} from '@oclif/core'
 import chalk from 'chalk'
 // eslint-disable-next-line import/default
 import yaml from 'js-yaml'
-import {exec, spawn} from 'node:child_process'
 import fs from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {promisify} from 'node:util'
-
-const execAsync = promisify(exec)
+import {
+  formatCommandPreview,
+  processRunner,
+  validateContainerName,
+  validateGitSource,
+  validateHttpUrl,
+  validateModuleName,
+  validatePathInput,
+} from '../utils/process.js'
 
 export default class Elixir extends Command {
   static override args = {
@@ -117,15 +122,16 @@ export default class Elixir extends Command {
 
     if (flags['dry-run']) {
       this.log(chalk.yellow('[DRY RUN] Would execute init operation:'))
-      this.log(chalk.cyan(`  npx degit dermatologist/dhti-elixir ${targetDir}`))
+      this.log(chalk.cyan(`  ${formatCommandPreview('npx', ['degit', 'dermatologist/dhti-elixir', targetDir])}`))
       this.log(chalk.cyan(`  Copy ${targetDir}/packages/starter to ${targetDir}/packages/${flags.name}`))
       return
     }
 
     try {
+      validateModuleName(flags.name)
+      validatePathInput(flags.workdir, 'workdir path')
       this.log(chalk.blue(`Initializing DHTI elixir template in ${targetDir}...`))
-      const degitCommand = `npx degit dermatologist/dhti-elixir ${targetDir}`
-      await execAsync(degitCommand)
+      await processRunner.run('npx', ['degit', 'dermatologist/dhti-elixir', targetDir])
       this.log(chalk.green('✓ DHTI elixir template cloned successfully'))
 
       const simpleChatSource = path.join(targetDir, 'packages', 'starter')
@@ -167,18 +173,21 @@ export default class Elixir extends Command {
       if (directoryExists) {
         this.log(chalk.cyan(`  [SKIP] Directory already exists: ${sandboxDir}`))
       } else {
-        this.log(chalk.cyan(`  npx degit dermatologist/cds-hooks-sandbox ${sandboxDir}`))
-        this.log(chalk.cyan(`  cd ${sandboxDir}`))
-        this.log(chalk.cyan(`  yarn install`))
+        this.log(chalk.cyan(`  ${formatCommandPreview('npx', ['degit', 'dermatologist/cds-hooks-sandbox#dhti-4', sandboxDir])}`))
+        this.log(chalk.cyan(`  ${formatCommandPreview('yarn', ['install'], sandboxDir)}`))
       }
 
-      this.log(chalk.cyan(`  yarn dhti ${elixirUrl} ${flags.fhir}`))
+      this.log(chalk.cyan(`  ${formatCommandPreview('yarn', ['dhti', elixirUrl, flags.fhir], sandboxDir)}`))
       this.log(chalk.cyan(`  Update docker-compose.yml FHIR_BASE_URL=${flags.fhir}`))
-      this.log(chalk.cyan(`  docker restart ${flags.container}`))
+      this.log(chalk.cyan(`  ${formatCommandPreview('docker', ['restart', flags.container])}`))
       return
     }
 
     try {
+      validatePathInput(flags.workdir, 'workdir path')
+      validateContainerName(flags.container)
+      validateHttpUrl(flags.fhir, 'FHIR endpoint URL')
+      validateHttpUrl(elixirUrl, 'elixir endpoint URL')
       const directoryExists = fs.existsSync(sandboxDir)
 
       if (directoryExists) {
@@ -186,13 +195,11 @@ export default class Elixir extends Command {
         this.log(chalk.green('✓ Skipped clone and install (directory already exists)'))
       } else {
         this.log(chalk.blue(`Cloning CDS Hooks Sandbox to ${sandboxDir}...`))
-        const degitCommand = `npx degit dermatologist/cds-hooks-sandbox#dhti-4 ${sandboxDir}`
-        await execAsync(degitCommand)
+        await processRunner.run('npx', ['degit', 'dermatologist/cds-hooks-sandbox#dhti-4', sandboxDir])
         this.log(chalk.green('✓ CDS Hooks Sandbox cloned successfully'))
 
         this.log(chalk.blue('Installing dependencies...'))
-        const installCommand = `cd ${sandboxDir} && yarn install`
-        const {stderr: installError} = await execAsync(installCommand)
+        const {stderr: installError} = await processRunner.run('yarn', ['install'], {cwd: sandboxDir})
         if (installError && !installError.includes('warning')) {
           this.log(chalk.yellow(`Installation warnings: ${installError}`))
         }
@@ -270,8 +277,7 @@ export default class Elixir extends Command {
         this.warn(`⚠ Warning: docker-compose.yml not found at ${dockerComposeFile}`)
       }
 
-      const upCommand = `docker compose up -d`
-      await execAsync(upCommand, {cwd: flags.workdir})
+      await processRunner.run('docker', ['compose', 'up', '-d'], {cwd: flags.workdir})
       this.log(chalk.green(`✓ Docker container ${flags.container} restarted (compose up -d) successfully`))
     } catch (error: unknown) {
       const err = error as {message?: string}
@@ -307,16 +313,8 @@ export default class Elixir extends Command {
     await this.checkPort(8080)
 
     this.log(chalk.blue('Starting development server...'))
-    const devCommand = `cd ${sandboxDir} && yarn dhti ${elixirUrl} ${fhirUrl}`
     try {
-      const child = spawn(devCommand, {cwd: sandboxDir, shell: true, stdio: 'inherit'})
-      await new Promise((resolve, reject) => {
-        child.on('exit', (code) => {
-          if (code === 0) resolve(undefined)
-          else reject(new Error(`Dev server exited with code ${code}`))
-        })
-        child.on('error', reject)
-      })
+      await processRunner.spawn('yarn', ['dhti', elixirUrl, fhirUrl], {cwd: sandboxDir, stdio: 'inherit'})
     } catch (error: unknown) {
       const err = error as {message?: string}
       this.error(`Failed to start development server: ${err.message}`)
@@ -329,20 +327,27 @@ export default class Elixir extends Command {
     }
 
     const expoName = flags.name.replaceAll('-', '_')
-    const devCommand = `cd ${flags.dev} && docker cp src/${expoName}/. ${flags.container}:/app/.venv/lib/python3.12/site-packages/${expoName}`
-    const restartCommand = `docker restart ${flags.container}`
+    const copyArgs = [
+      'cp',
+      `src/${expoName}/.`,
+      `${flags.container}:/app/.venv/lib/python3.12/site-packages/${expoName}`,
+    ]
+    const restartArgs = ['restart', flags.container]
 
     if (flags['dry-run']) {
       this.log(chalk.yellow('[DRY RUN] Would execute commands:'))
-      this.log(chalk.cyan(`  ${devCommand}`))
-      this.log(chalk.cyan(`  ${restartCommand}`))
+      this.log(chalk.cyan(`  ${formatCommandPreview('docker', copyArgs, flags.dev)}`))
+      this.log(chalk.cyan(`  ${formatCommandPreview('docker', restartArgs)}`))
       return
     }
 
-    this.log(devCommand)
+    validatePathInput(flags.dev, 'dev path')
+    validateContainerName(flags.container)
+    validateModuleName(flags.name)
+    this.log(formatCommandPreview('docker', copyArgs, flags.dev))
     try {
-      await execAsync(devCommand)
-      await execAsync(restartCommand)
+      await processRunner.run('docker', copyArgs, {cwd: flags.dev})
+      await processRunner.run('docker', restartArgs)
     } catch (error) {
       this.error(`Failed to copy elixir to container: ${error}`)
     }
@@ -401,7 +406,7 @@ export default class Elixir extends Command {
     const elixirDir = `${flags.workdir}/elixir`
     const expoName = flags.name.replaceAll('-', '_')
 
-    if (!fs.existsSync(elixirDir)) {
+    if (!flags['dry-run'] && !fs.existsSync(elixirDir)) {
       this.error(`Elixir directory not found at ${elixirDir}`)
     }
 
@@ -440,6 +445,7 @@ export default class Elixir extends Command {
     if (flags.whl !== 'none') {
       lineToAdd = `${flags.name} = { file = "whl/${path.basename(flags.whl)}" }`
     } else if (flags.git !== 'none') {
+      validateGitSource(flags.git)
       lineToAdd =
         flags.subdirectory === 'none'
           ? `${flags.name} = { git = "${flags.git}", branch = "${flags.branch}" }`

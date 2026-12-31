@@ -3,6 +3,9 @@ import {expect} from 'chai'
 import {existsSync, mkdirSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import sinon from 'sinon'
+import {processRunner} from '../../src/utils/process.js'
+import Synthea from '../../src/commands/synthea'
 
 describe('synthea', () => {
   const testWorkdir = join(tmpdir(), 'dhti-test-synthea')
@@ -343,6 +346,45 @@ describe('synthea', () => {
 
       const deleteOutput = await runCommand(['synthea', 'delete', '--dry-run'])
       expect(deleteOutput.stdout).to.contain('deletion')
+    })
+  })
+
+  describe('subprocess safety', () => {
+    it('passes java generate arguments as separate array entries', async () => {
+      const runStub = sinon.stub(processRunner, 'run').resolves({stderr: '', stdout: ''})
+      const jarDir = join(testWorkdir, 'synthea')
+      mkdirSync(jarDir, {recursive: true})
+      writeFileSync(join(jarDir, 'synthea-with-dependencies.jar'), 'fake-jar')
+      try {
+        const command = new Synthea([], {} as any)
+        await (command as any).generate({
+          'dry-run': false,
+          city: 'A;B',
+          endpoint: 'http://fhir:8005/baseR4',
+          population: 5,
+          state: 'New York',
+          workdir: testWorkdir,
+        })
+
+        const outputDir = join(testWorkdir, 'synthea_data')
+        expect(runStub.calledOnce).to.be.true
+        expect(runStub.firstCall.args[0]).to.equal('java')
+        expect(runStub.firstCall.args[1]).to.deep.equal([
+          '-jar',
+          join(jarDir, 'synthea-with-dependencies.jar'),
+          '-p',
+          '5',
+          '-s',
+          'New York',
+          '-c',
+          'A;B',
+          '--exporter.baseDirectory',
+          outputDir,
+        ])
+        expect(runStub.firstCall.args[2]).to.deep.include({cwd: jarDir})
+      } finally {
+        runStub.restore()
+      }
     })
   })
 })
