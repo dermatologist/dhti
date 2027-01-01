@@ -1,13 +1,10 @@
 import {Args, Command, Flags} from '@oclif/core'
 import chalk from 'chalk'
-import {exec} from 'node:child_process'
 import {createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync} from 'node:fs'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
 import {createInterface} from 'node:readline'
-import {promisify} from 'node:util'
-
-const execAsync = promisify(exec)
+import {formatCommandPreview, processRunner, validateIntegerRange, validatePathInput} from '../utils/process.js'
 
 /**
  * Type definition for command flags
@@ -388,7 +385,9 @@ export default class Synthea extends Command {
         // Extract ZIP file
         console.log(chalk.blue('Extracting...'))
         // eslint-disable-next-line no-await-in-loop
-        await execAsync(`unzip -o "${downloadPath}" -d "${outputDir}"`)
+        validatePathInput(downloadPath, 'downloaded archive path')
+        validatePathInput(outputDir, 'output directory path')
+        await processRunner.run('unzip', ['-o', downloadPath, '-d', outputDir])
         console.log(chalk.green(`✓ Extracted to ${outputDir}`))
       } catch (error) {
         console.log(
@@ -438,6 +437,7 @@ export default class Synthea extends Command {
     }
 
     // Build Synthea command
+    validateIntegerRange(flags.population, 'population', 1, 1_000_000)
     const javaArgs = ['-jar', jarPath]
 
     // Add optional flags
@@ -452,10 +452,10 @@ export default class Synthea extends Command {
     javaArgs.push('--exporter.baseDirectory', outputDir)
 
     console.log(chalk.blue('Generating synthetic data...'))
-    console.log(chalk.gray(`Command: java ${javaArgs.join(' ')}`))
+    console.log(chalk.gray(`Command: ${formatCommandPreview('java', javaArgs)}`))
 
     try {
-      const {stderr, stdout} = await execAsync(`java ${javaArgs.join(' ')}`, {
+      const {stderr, stdout} = await processRunner.run('java', javaArgs, {
         cwd: syntheaDir,
         maxBuffer: 10 * 1024 * 1024, // 10MB buffer
       })

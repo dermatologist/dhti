@@ -1,5 +1,11 @@
 import {runCommand} from '@oclif/test'
 import {expect} from 'chai'
+import {mkdirSync, rmSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import sinon from 'sinon'
+import {processRunner} from '../../src/utils/process.js'
+import Docker from '../../src/commands/docker'
 
 describe('docker', () => {
   it('runs docker cmd', async () => {
@@ -49,11 +55,45 @@ describe('docker', () => {
 
   it('rejects invalid container names with special characters', async () => {
     const {error} = await runCommand(['docker', '--restart', 'test@container', '--dry-run'])
-    expect(error?.oclif?.exit).to.equal(1)
+    expect(error?.message).to.contain('Invalid container name')
   })
 
   it('rejects invalid container names with dollar signs', async () => {
     const {error} = await runCommand(['docker', '--restart', 'test$container', '--dry-run'])
-    expect(error?.oclif?.exit).to.equal(1)
+    expect(error?.message).to.contain('Invalid container name')
+  })
+
+  it('passes bootstrap copy and restart arguments safely', async () => {
+    const root = join(tmpdir(), 'docker bootstrap test')
+    const bootstrapFile = join(root, 'bootstrap.py')
+    mkdirSync(root, {recursive: true})
+    writeFileSync(bootstrapFile, 'print("ok")\n')
+    const runStub = sinon.stub(processRunner, 'run').resolves({stderr: '', stdout: ''})
+    try {
+      const command = new Docker([], {} as any)
+      sinon.stub(command as any, 'parse').resolves({
+        args: {path: 'bootstrap'},
+        flags: {
+          container: 'safe-container',
+          down: false,
+          file: bootstrapFile,
+          gateway: false,
+          restart: undefined,
+          type: 'elixir',
+          up: false,
+        },
+      } as any)
+
+      await command.run()
+
+      expect(runStub.callCount).to.equal(2)
+      expect(runStub.firstCall.args[0]).to.equal('docker')
+      expect(runStub.firstCall.args[1]).to.deep.equal(['cp', bootstrapFile, 'safe-container:/app/app/bootstrap.py'])
+      expect(runStub.secondCall.args[0]).to.equal('docker')
+      expect(runStub.secondCall.args[1]).to.deep.equal(['restart', 'safe-container'])
+    } finally {
+      runStub.restore()
+      rmSync(root, {force: true, recursive: true})
+    }
   })
 })

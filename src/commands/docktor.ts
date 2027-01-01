@@ -3,6 +3,7 @@ import chalk from 'chalk'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import {processRunner, validateContainerName, validatePathInput} from '../utils/process.js'
 
 export default class Docktor extends Command {
   static override args = {
@@ -44,6 +45,8 @@ export default class Docktor extends Command {
 
   public async run(): Promise<void> {
     const {args, flags} = await this.parse(Docktor)
+    validatePathInput(flags.workdir, 'workdir path')
+    validateContainerName(flags.container)
 
     const mcpxConfigPath = path.join(flags.workdir, 'config')
     const mcpJsonPath = path.join(mcpxConfigPath, 'mcp.json')
@@ -173,10 +176,11 @@ export default class Docktor extends Command {
 
   private async restartMcpxContainer(mcpxConfigPath: string, containerName: string): Promise<void> {
     try {
-      const {execSync} = await import('node:child_process')
-      execSync(`docker cp ${mcpxConfigPath} ${containerName}:/lunar/packages/mcpx-server/`)
+      validatePathInput(mcpxConfigPath, 'mcpx config path')
+      validateContainerName(containerName)
+      await processRunner.run('docker', ['cp', mcpxConfigPath, `${containerName}:/lunar/packages/mcpx-server/`])
       this.log(chalk.green('Copied mcp.json to container: /lunar/packages/mcpx-server/config/mcp.json'))
-      execSync(`docker restart ${containerName}`)
+      await processRunner.run('docker', ['restart', containerName])
       this.log(chalk.green(`Restarted ${containerName} container.`))
     } catch {
       this.log(

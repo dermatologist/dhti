@@ -3,6 +3,9 @@ import {expect} from 'chai'
 import fs, {promises as fsPromises} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import sinon from 'sinon'
+import {processRunner} from '../../src/utils/process.js'
+import Docktor from '../../src/commands/docktor'
 
 describe('docktor', () => {
   const testWorkdir = path.join(os.homedir(), 'mcpx-test-workdir')
@@ -64,5 +67,35 @@ describe('docktor', () => {
     const configContent = await fsPromises.readFile(mcpJsonPath, 'utf8')
     const config = JSON.parse(configContent)
     expect(config.mcpServers['test-pipeline']).to.not.exist
+  })
+
+  it('passes docker cp/restart arguments safely on restart', async () => {
+    const workdir = path.join(os.tmpdir(), 'mcpx test;safe args')
+    const runStub = sinon.stub(processRunner, 'run').resolves({stderr: '', stdout: ''})
+    try {
+      const command = new Docktor([], {} as any)
+      sinon.stub(command as any, 'parse').resolves({
+        args: {name: undefined, op: 'restart'},
+        flags: {
+          container: 'dhti-mcpx-1',
+          environment: undefined,
+          image: undefined,
+          'model-path': '/tmp/model',
+          workdir,
+        },
+      } as any)
+
+      await command.run()
+
+      const configPath = path.join(workdir, 'config')
+      expect(runStub.callCount).to.equal(2)
+      expect(runStub.firstCall.args[0]).to.equal('docker')
+      expect(runStub.firstCall.args[1]).to.deep.equal(['cp', configPath, 'dhti-mcpx-1:/lunar/packages/mcpx-server/'])
+      expect(runStub.secondCall.args[0]).to.equal('docker')
+      expect(runStub.secondCall.args[1]).to.deep.equal(['restart', 'dhti-mcpx-1'])
+    } finally {
+      runStub.restore()
+      await fsPromises.rm(workdir, {force: true, recursive: true})
+    }
   })
 })
