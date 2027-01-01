@@ -1,14 +1,28 @@
 import {Args, Command, Flags} from '@oclif/core'
 import chalk from 'chalk'
+import * as childProcess from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+type DocktorMcpConfig = {
+  mcpServers: Record<string, unknown>
+}
+
+type RestartResult = {
+  error?: string
+  ok: boolean
+  step?: 'copy' | 'restart'
+}
+
 export default class Docktor extends Command {
+  // OCLIF requires required args to be listed before optional args.
+  /* eslint-disable perfectionist/sort-objects */
   static override args = {
     op: Args.string({description: 'Operation to perform (install, remove, restart, list)', required: true}),
     name: Args.string({description: 'Name of the inference pipeline (e.g., skin-cancer-classifier)', required: false}),
   }
+  /* eslint-enable perfectionist/sort-objects */
 
   static override description = 'Manage inference pipelines for MCPX'
 
@@ -24,6 +38,11 @@ export default class Docktor extends Command {
       default: 'dhti-mcpx-1',
       description: 'Docker container name for MCPX (use docker ps to find the correct name)',
     }),
+    'docker-bin': Flags.string({
+      default: process.env.DHTI_DOCKTOR_DOCKER_BIN ?? 'docker',
+      description: 'Docker executable path',
+      hidden: true,
+    }),
     environment: Flags.string({
       char: 'e',
       description: 'Environment variables to pass to docker (format: VAR=value)',
@@ -34,6 +53,11 @@ export default class Docktor extends Command {
       char: 'm',
       default: '/lunar/packages/mcpx-server/config',
       description: 'Local path to the model directory (optional for install)',
+    }),
+    restart: Flags.boolean({
+      allowNo: true,
+      default: true,
+      description: 'Restart MCPX container after install',
     }),
     workdir: Flags.string({
       char: 'w',
@@ -58,12 +82,7 @@ export default class Docktor extends Command {
       fs.writeFileSync(mcpJsonPath, JSON.stringify({mcpServers: {}}, null, 2))
     }
 
-    const mcpConfig = JSON.parse(fs.readFileSync(mcpJsonPath, 'utf8'))
-
-    // Ensure mcpServers exists
-    if (!mcpConfig.mcpServers) {
-      mcpConfig.mcpServers = {}
-    }
+    const mcpConfig = this.loadMcpConfig(mcpJsonPath)
 
     switch (args.op) {
       case 'install': {
@@ -105,8 +124,11 @@ export default class Docktor extends Command {
         // We need to configure it in mcp.json so MCPX picks it up.
         // Based on MCP std, docker servers are defined with `docker` command.
 
+        const previousConfigContent = fs.readFileSync(mcpJsonPath, 'utf8')
+        const updatedConfig = structuredClone(mcpConfig)
+
         // Add (merge) new server into existing mcpServers
-        mcpConfig.mcpServers[args.name] = {
+        updatedConfig.mcpServers[args.name] = {
           args: [
             'run',
             '-i',
@@ -118,15 +140,22 @@ export default class Docktor extends Command {
           command: 'docker',
         }
 
-        // Write back the updated config (preserving all other properties and existing servers)
-        fs.writeFileSync(mcpJsonPath, JSON.stringify(mcpConfig, null, 2))
+        // Write back the updated config atomically (preserving all other properties and existing servers)
+        this.writeJsonAtomic(mcpJsonPath, updatedConfig)
         this.log(chalk.green(`Inference pipeline '${args.name}' added`))
 
-        // Copy only mcp.json to container and restart (non-fatal if it fails)
-        try {
-          await this.restartMcpxContainer(mcpxConfigPath, flags.container)
-        } catch {
-          this.log(chalk.yellow('Note: Could not restart container. Please restart manually if needed.'))
+        if (flags.restart) {
+          const restartResult = await this.restartMcpxContainer(mcpJsonPath, flags.container, flags['docker-bin'])
+          if (!restartResult.ok) {
+            this.writeRawAtomic(mcpJsonPath, previousConfigContent)
+            this.error(
+              `Failed to apply '${args.name}' to container '${flags.container}' during ${restartResult.step}: ${
+                restartResult.error ?? 'Unknown error'
+              }. Rolled back ${mcpJsonPath}. Re-run with --no-restart to keep local config changes only.`,
+            )
+          }
+        } else {
+          this.log(chalk.yellow('Skipped container copy/restart (--no-restart).'))
         }
 
         break
@@ -150,7 +179,14 @@ export default class Docktor extends Command {
       }
 
       case 'restart': {
-        await this.restartMcpxContainer(mcpxConfigPath, flags.container)
+        const restartResult = await this.restartMcpxContainer(mcpJsonPath, flags.container, flags['docker-bin'])
+        if (!restartResult.ok) {
+          this.error(
+            `Failed to restart MCPX container '${flags.container}' during ${restartResult.step}: ${
+              restartResult.error ?? 'Unknown error'
+            }`,
+          )
+        }
 
         break
       }
@@ -158,7 +194,11 @@ export default class Docktor extends Command {
       case 'list': {
         this.log(chalk.blue('Installed Inference Pipelines:'))
         for (const [name, config] of Object.entries(mcpConfig.mcpServers)) {
-          const argsList = Array.isArray((config as any).args) ? (config as any).args.join(' ') : ''
+          const serverConfig = config as {args?: unknown}
+          const argsList =
+            serverConfig.args && Array.isArray(serverConfig.args)
+              ? serverConfig.args.map(String).join(' ')
+              : ''
           this.log(`- ${name}: ${argsList}`)
         }
 
@@ -171,19 +211,78 @@ export default class Docktor extends Command {
     }
   }
 
-  private async restartMcpxContainer(mcpxConfigPath: string, containerName: string): Promise<void> {
+  private formatExecError(error: unknown): string {
+    if (error instanceof Error) {
+      return error.message
+    }
+
+    return String(error)
+  }
+
+  private isMcpConfig(value: unknown): value is DocktorMcpConfig {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      return false
+    }
+
+    const config = value as {mcpServers?: unknown}
+    return Boolean(config.mcpServers && typeof config.mcpServers === 'object' && !Array.isArray(config.mcpServers))
+  }
+
+  private loadMcpConfig(mcpJsonPath: string): DocktorMcpConfig {
+    const configRaw = fs.readFileSync(mcpJsonPath, 'utf8')
+    let parsedConfig: unknown
+
     try {
-      const {execSync} = await import('node:child_process')
-      execSync(`docker cp ${mcpxConfigPath} ${containerName}:/lunar/packages/mcpx-server/`)
-      this.log(chalk.green('Copied mcp.json to container: /lunar/packages/mcpx-server/config/mcp.json'))
-      execSync(`docker restart ${containerName}`)
-      this.log(chalk.green(`Restarted ${containerName} container.`))
-    } catch {
-      this.log(
-        chalk.red(
-          `Failed to copy config or restart container '${containerName}'. Please check Docker status and container name.`,
-        ),
+      parsedConfig = JSON.parse(configRaw)
+    } catch (error) {
+      const details = error instanceof Error ? error.message : String(error)
+      this.error(
+        `Invalid JSON in ${mcpJsonPath}: ${details}. Fix the file or move it aside and rerun to regenerate a default config.`,
       )
     }
+
+    if (!this.isMcpConfig(parsedConfig)) {
+      this.error(
+        `Invalid MCP config in ${mcpJsonPath}: expected an object with an object-valued 'mcpServers' property. Fix the file or move it aside and rerun to regenerate a default config.`,
+      )
+    }
+
+    return parsedConfig
+  }
+
+  private async restartMcpxContainer(
+    mcpJsonPath: string,
+    containerName: string,
+    dockerBinary: string,
+  ): Promise<RestartResult> {
+    const containerTargetPath = `${containerName}:/lunar/packages/mcpx-server/config/mcp.json`
+
+    try {
+      childProcess.execFileSync(dockerBinary, ['cp', mcpJsonPath, containerTargetPath], {
+        encoding: 'utf8',
+        stdio: 'pipe',
+      })
+      this.log(chalk.green('Copied mcp.json to container: /lunar/packages/mcpx-server/config/mcp.json'))
+    } catch (error) {
+      return {error: this.formatExecError(error), ok: false, step: 'copy'}
+    }
+
+    try {
+      childProcess.execFileSync(dockerBinary, ['restart', containerName], {encoding: 'utf8', stdio: 'pipe'})
+      this.log(chalk.green(`Restarted ${containerName} container.`))
+      return {ok: true}
+    } catch (error) {
+      return {error: this.formatExecError(error), ok: false, step: 'restart'}
+    }
+  }
+
+  private writeJsonAtomic(filePath: string, value: unknown): void {
+    this.writeRawAtomic(filePath, JSON.stringify(value, null, 2))
+  }
+
+  private writeRawAtomic(filePath: string, content: string): void {
+    const tmpPath = `${filePath}.tmp-${process.pid}-${Date.now()}`
+    fs.writeFileSync(tmpPath, content, 'utf8')
+    fs.renameSync(tmpPath, filePath)
   }
 }
