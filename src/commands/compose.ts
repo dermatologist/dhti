@@ -8,6 +8,13 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {promisify} from 'node:util'
 import {DockerComposeConfig} from '../types/index.js'
+import {
+  emptyCompose,
+  getEnvironmentValue,
+  parseComposeDocument,
+  setEnvironmentValue,
+  writeComposeFile,
+} from '../utils/compose-file.js'
 
 const execAsync = promisify(exec)
 
@@ -137,16 +144,37 @@ export default class Compose extends Command {
     }
 
     try {
-      const masterData: DockerComposeConfig = yaml.load(
+      const masterData: DockerComposeConfig = parseComposeDocument(
         fs.readFileSync(path.join(RESOURCES_DIR, 'docker-compose-master.yml'), 'utf8'),
-      ) as DockerComposeConfig
-      let existingData: DockerComposeConfig = {services: {}, version: '3.8'}
+        'docker-compose-master.yml',
+      )
+
+      // Reject unknown modules before touching anything
+      const unknownModules = (flags.module ?? []).filter((m) => !Object.hasOwn(MODULES, m))
+      if (unknownModules.length > 0) {
+        this.error(
+          `Unknown module(s): ${unknownModules.join(', ')}. Valid modules are: ${Object.keys(MODULES).join(', ')}`,
+        )
+      }
+
+      // Reset recreates exactly the selected file with an empty compose document and returns
+      if (args.op === 'reset') {
+        if (flags['dry-run']) {
+          this.log(chalk.yellow(`[DRY RUN] Would reset file: ${flags.file}`))
+          return
+        }
+
+        const warning = await writeComposeFile(flags.file, emptyCompose())
+        if (warning) this.warn(warning)
+        this.log(chalk.green(`✓ ${flags.file} reset successfully`))
+        return
+      }
+
+      let existingData: DockerComposeConfig = emptyCompose()
       if (fs.existsSync(flags.file)) {
-        existingData = yaml.load(fs.readFileSync(flags.file, 'utf8')) as DockerComposeConfig
+        existingData = parseComposeDocument(fs.readFileSync(flags.file, 'utf8'), flags.file)
       } else if (flags['dry-run']) {
         this.log(chalk.yellow(`[DRY RUN] Would create file: ${flags.file}`))
-      } else {
-        Compose.init() // Create the file if it does not exist
       }
 
       // Echo the existing data to the console
@@ -183,30 +211,8 @@ export default class Compose extends Command {
 
         const service = existingData.services[serviceName]
 
-        // Initialize environment array if not present
-        if (!service.environment) {
-          service.environment = []
-        }
-
-        // Find if the environment variable already exists
-        const envArray = service.environment
-        let foundIndex = -1
-        let oldValue: string | undefined
-
-        // Handle environment as array of strings or objects
-        for (const [index, env] of envArray.entries()) {
-          if (typeof env === 'string') {
-            if (env.startsWith(`${envVarName}=`)) {
-              foundIndex = index
-              oldValue = env.split('=').slice(1).join('=')
-              break
-            }
-          } else if (typeof env === 'object' && env !== null && envVarName in env) {
-            foundIndex = index
-            oldValue = (env as Record<string, string>)[envVarName]
-            break
-          }
-        }
+        const {found, oldValue} = getEnvironmentValue(service, envVarName)
+        const foundIndex = found ? 0 : -1
 
         if (flags['dry-run']) {
           console.log(chalk.yellow('[DRY RUN] Would update environment variable:'))
@@ -223,29 +229,21 @@ export default class Compose extends Command {
           return
         }
 
-        // Update or add the environment variable
-        if (foundIndex >= 0) {
-          // Update existing
-          const existingEnv = envArray[foundIndex]
-          if (typeof existingEnv === 'string') {
-            envArray[foundIndex] = `${envVarName}=${envVarValue}`
-          } else if (typeof existingEnv === 'object' && existingEnv !== null) {
-            ;(existingEnv as Record<string, string>)[envVarName] = envVarValue
-          }
-
+        // Update or add the environment variable (preserves list/map style)
+        setEnvironmentValue(service, envVarName, envVarValue)
+        if (found) {
           console.log(chalk.blue(`Updating environment variable in service '${serviceName}':`))
           console.log(chalk.yellow(`  Old value: ${oldValue}`))
           console.log(chalk.green(`  New value: ${envVarValue}`))
         } else {
           // Add new
-          envArray.push(`${envVarName}=${envVarValue}`)
           console.log(chalk.blue(`Adding new environment variable to service '${serviceName}':`))
           console.log(chalk.green(`  ${envVarName}=${envVarValue}`))
         }
 
         // Write the updated compose file
-        const updatedCompose = yaml.dump(existingData).replaceAll('null', '')
-        fs.writeFileSync(flags.file, updatedCompose, 'utf8')
+        const envWarning = await writeComposeFile(flags.file, existingData)
+        if (envWarning) this.warn(envWarning)
         this.log(chalk.green('✓ docker-compose.yml updated successfully'))
 
         // Run docker compose up -d to apply changes
@@ -259,17 +257,6 @@ export default class Compose extends Command {
         }
 
         return
-      }
-
-      // Delete flags.file if args.op is reset
-      if (args.op === 'reset') {
-        if (flags['dry-run']) {
-          this.log(chalk.yellow(`[DRY RUN] Would delete file: ${flags.file}`))
-          this.log(chalk.yellow(`[DRY RUN] Would recreate file: ${flags.file}`))
-        } else {
-          fs.unlinkSync(flags.file)
-          Compose.init() // Recreate the file
-        }
       }
 
       // if existing data is not null and arg is delete, remove the modules from the existing data
@@ -311,6 +298,10 @@ export default class Compose extends Command {
           }
         } else {
           for (const module of modulesToAdd ?? []) {
+            if (masterData.services[module] === undefined) {
+              this.error(`Service '${module}' is not defined in the master compose file`)
+            }
+
             existingData.services[module] = masterData.services[module]
           }
         }
@@ -326,7 +317,7 @@ export default class Compose extends Command {
         }
       }
 
-      const toWrite = yaml.dump(existingData).replaceAll('null', '')
+      const toWrite = yaml.dump(existingData)
 
       if (flags['dry-run']) {
         this.log(chalk.yellow(`[DRY RUN] Would write to file: ${flags.file}`))
@@ -334,10 +325,12 @@ export default class Compose extends Command {
         this.log(toWrite)
       } else {
         this.log('Writing file:', flags.file)
-        fs.writeFileSync(flags.file, toWrite, 'utf8')
+        const warning = await writeComposeFile(flags.file, existingData)
+        if (warning) this.warn(warning)
         this.log(chalk.green('✓ docker-compose.yml updated successfully'))
       }
     } catch (error) {
+      if ((error as {oclif?: unknown}).oclif) throw error
       this.error(`Failed to process docker-compose: ${error}`)
     }
   }
