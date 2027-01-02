@@ -1,7 +1,7 @@
 ---
 name: elixir-generator
 description: >
-  Generate a new DHTI elixir, scaffold a LangServe package, or implement CDS Hooks and FHIR integration. Use for new elixir routes, Python package setup, naming contract changes, and Docker-ready elixir services.
+  Generate a new DHTI elixir package, LangServe route, chain, bootstrap, CDS Hook, FHIR integration, tests, or Docker-ready Python service. Use for new elixirs only; use elixir-update for an existing package.
 license: Apache-2.0
 compatibility: Requires Python 3.10+, Node.js >= 18, and Docker. Compatible with Linux, macOS, and Windows environments.
 metadata:
@@ -12,6 +12,8 @@ metadata:
 # Generates new DHTI elixir projects
 
 Creates LangServe-based backend services with FHIR integration for clinical decision support and AI-powered EMR chatbot functionalities.
+
+Use [the canonical worked example](../dhti-init/WORKED_EXAMPLE.md) for the complete install, customization, build, and run sequence. Keep elixir routes, package names, module paths, and UV source names separate.
 
 ## When to Activate
 

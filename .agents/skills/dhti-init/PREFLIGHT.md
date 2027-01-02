@@ -1,6 +1,6 @@
 # DHTI Writable-Workspace Preflight
 
-Run this preflight before any elixir scaffold, install, build, or Compose operation.
+Run this preflight before any elixir scaffold, install, build, or Compose operation. After resolving values, use [WORKED_EXAMPLE.md](WORKED_EXAMPLE.md) for the canonical install, customization, build, run, verification, and cleanup sequence.
 
 ## Resolve paths
 

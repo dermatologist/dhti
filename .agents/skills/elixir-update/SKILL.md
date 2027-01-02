@@ -1,7 +1,7 @@
 ---
 name: elixir-update
 description: >
-  Update an existing DHTI elixir's chain, bootstrap, dependencies, CDS Hooks, FHIR configuration, tests, or Docker package behavior. Use for elixir source fixes and rebuild decisions.
+  Fix or enhance an existing DHTI elixir by updating its chain, bootstrap, dependencies, CDS Hook, FHIR configuration, tests, or Docker behavior. Use for source-only, bootstrap-only, and image rebuild decisions.
 license: Apache-2.0
 compatibility: Requires Python 3.10+, Node.js >= 18, and Docker. Compatible with Linux, macOS, and Windows environments.
 metadata:
@@ -12,6 +12,8 @@ metadata:
 # Updates existing DHTI elixir projects
 
 Modifies existing LangServe-based backend services with new features, bug fixes, or enhancements while maintaining compatibility with the DHTI ecosystem.
+
+Before changing or rebuilding, use [the canonical worked example](../dhti-init/WORKED_EXAMPLE.md) to choose the correct source-only, bootstrap-only, or full-image update path.
 
 ## When to Activate
 

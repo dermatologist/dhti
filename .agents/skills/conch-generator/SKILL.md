@@ -1,7 +1,7 @@
 ---
 name: conch-generator
 description: >
-  Generates new DHTI conch (OpenMRS ESM microfrontend) projects. Guides agents through environment setup, project scaffolding, reference implementation study, and conch functionality implementation for GenAI-powered UI components and OpenMRS integration.
+  Generate a new DHTI conch (OpenMRS ESM microfrontend), package, route, lifecycle export, DHTI configuration, or patient-context UI. Use for new conches only; use conch-update for an existing package.
 license: Apache-2.0
 compatibility: Requires Node.js >= 18.0.0, npm, and Docker. Compatible with Linux, macOS, and Windows environments.
 metadata:
@@ -12,6 +12,8 @@ metadata:
 # Generates new DHTI conch (OpenMRS ESM microfrontend) projects
 
 Creates OpenMRS ESM microfrontends with GenAI integration for patient-context-aware UI components and clinical decision support interfaces.
+
+Use [the canonical worked example](../dhti-init/WORKED_EXAMPLE.md) for the complete install, Docker build, runtime bootstrap, OpenMRS, and browser-validation sequence.
 
 ## When to Activate
 

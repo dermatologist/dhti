@@ -19,7 +19,7 @@ The **start-dhti** skill orchestrates development environments for testing and p
 - **SKILL.md**: The main skill definition with detailed step-by-step instructions
 - **examples/**: Directory containing complete workflow examples
   - **quick-start.md**: A simple example of starting a DHTI application
-  - **e2e-sample.md**: End-to-end workflow example
+  - **e2e-sample.md**: End-to-end workflow example (canonical summary in `../dhti-init/WORKED_EXAMPLE.md`)
 
 ## How It Works
 
