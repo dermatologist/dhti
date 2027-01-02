@@ -1,9 +1,9 @@
 ---
 name: dhti-init
 description: >
-  Initializes a new DHTI project with the required configuration files. Ensures that the project adheres to best practices and is ready for development. Use as a starting point ALWAYS for any DHTI based tasks.
+  Initialize a DHTI project by resolving its writable workspace, Compose file, Docker cache, npm cache, required tooling, and service modules. Use for new DHTI setups or missing docker-compose.yml/workspace configuration.
 license: Apache-2.0
-compatibility: Requires node.js >= 14 and is compatible with Linux, macOS, and Windows environments.
+compatibility: Requires Node.js >= 18 and Docker Compose for runtime workflows; works on Linux, macOS, and Windows.
 metadata:
   author: Bell Eapen
   version: '1.0.0'
@@ -13,7 +13,9 @@ metadata:
 
 # Initializes new DHTI project
 
-The starting point for all DHTI based tasks setting up the project folder structure and configuration file (docker-compose.yml)
+The starting point for all DHTI based tasks setting up the project folder structure and configuration file (docker-compose.yml).
+
+For a complete install-to-run sequence, including customization, Docker build, runtime bootstrap, and cleanup, follow [WORKED_EXAMPLE.md](WORKED_EXAMPLE.md). Use it as the scenario template and keep path and name values explicit.
 
 ## When to Activate
 

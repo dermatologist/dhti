@@ -1,7 +1,11 @@
-# Example: Glycemic Control Widget: This example demonstrates how to use the conch-generator Skill to create a patient-specific widget that integrates GenAI capabilities into OpenMRS using DHTI.
+# Example: Glycemic Control Widget
 
-* Generate a glycemic-advisor conch.
-* It will display diabetes-related observations for the patient in context with GenAI interpretations and recommendations.
-* This widget will be displayed in the patient chart, conditions tab.
-* This widget will use `glycemic_advisor` DHTI elixir service to get GenAI outputs, by default.
-* If a patient in context is diabetic (i.e., has a Condition resource with code SNOMED CT 44054006), the widget will display the latest HbA1c and Blood Sugar observations for the patient, along with GenAI interpretations and recommendations from the `glycemic_advisor` DHTI elixir service.
+Generate a conch named `esm-dhti-glycemic-advisor` that:
+
+- Displays a patient's latest HbA1c and blood glucose observations.
+- Uses synthetic observations and mocked DHTI responses in tests.
+- Calls the `glycemic_advisor` elixir through `useDhti`.
+- Defaults to `http://localhost:8001/langserve/glycemic_advisor/cds-services/dhti-service`.
+- Mounts in the patient chart conditions tab or a nearby patient-chart conditions slot verified from `routes.json` and `notes/slots.md`.
+- Implements loading, empty, error, and uncertain-result states.
+- Never displays real patient data outside an explicitly authorized local test environment.

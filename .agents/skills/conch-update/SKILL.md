@@ -1,7 +1,7 @@
 ---
 name: conch-update
 description: |
-  Updates existing DHTI conch (OpenMRS ESM microfrontend) projects with new functionality or modifications. Guides agents through understanding existing code, implementing changes, testing, and documentation updates for GenAI-powered UI components and OpenMRS integration.
+  Fix or enhance an existing DHTI conch by updating its component, lifecycle export, route, configuration, DHTI hook, translations, tests, or Docker build. Use for OpenMRS ESM package changes only.
 license: Apache-2.0
 compatibility: Requires Node.js >= 18.0.0, npm, and Docker. Compatible with Linux, macOS, and Windows environments.
 metadata:
@@ -12,6 +12,8 @@ metadata:
 # Updates existing DHTI conch (OpenMRS ESM microfrontend) projects
 
 Modifies existing OpenMRS ESM microfrontends with new features, bug fixes, or enhancements while preserving existing functionality and maintaining GenAI integration.
+
+Before rebuilding or restarting, use [the canonical worked example](../dhti-init/WORKED_EXAMPLE.md) to preserve the exact conch route, source path, Docker image, and validation sequence.
 
 ## When to Activate
 

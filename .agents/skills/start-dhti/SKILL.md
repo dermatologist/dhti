@@ -1,7 +1,7 @@
 ---
 name: start-dhti
 description: >
-  Start or rebuild DHTI infrastructure, elixirs, conches, CDS Hooks, FHIR, or OpenMRS environments. Use for Compose orchestration, Docker builds, runtime health checks, dev sync, and diagnosing start failures.
+  Install or rebuild DHTI infrastructure, elixirs, conches, CDS Hooks, FHIR, or OpenMRS environments. Use for Compose orchestration, Docker lifecycle, runtime bootstrap, health checks, dev sync, and start-failure diagnosis.
 license: Apache-2.0
 compatibility: Requires Node.js >= 18.0.0, npm, and Docker. Compatible with Linux, macOS, and Windows environments.
 metadata:
@@ -12,6 +12,8 @@ metadata:
 # Orchestrates DHTI infrastructure, elixirs, and conches
 
 Installs and starts development environments for testing and prototyping GenAI healthcare applications using Docker Compose orchestration.
+
+Use [the canonical worked example](../dhti-init/WORKED_EXAMPLE.md) for an executable install/build/run sequence. Use this skill to apply and verify that sequence, not to invent alternate CLI forms.
 
 ## When to Activate
 
